@@ -1,0 +1,133 @@
+# AGENTS.md
+
+Notes for future agent sessions working on this repo. Read this first, then
+`meta/plan.md` for the design rationale.
+
+## What this is
+
+English → Hungarian translation of *Dumbing Us Down* (John Taylor Gatto),
+built back into an EPUB 3. Source: `english.epub` (EPUB 3, no footnotes,
+page-break `<span>`s stripped during extraction).
+
+Everything is driven by `tools/book` (Python 3, stdlib only) plus `pandoc`,
+`epubcheck` and `opencode`. No external Python packages.
+
+## Golden rules
+
+1. **`src/en/` is frozen.** Segment ids and hashes derive from it. Never edit
+   these files after extraction has been used for translation. If the source
+   extraction is wrong, fix `tools/book`, re-extract *before* translating
+   further (`./tools/book extract english.epub --force` overwrites it).
+2. **Strict 1:1 block structure.** One top-level source block → one target
+   block of the same kind, in order. `book check` enforces it and `book build`
+   refuses to run if it fails. Splitting sentences is fine; splitting/merging
+   paragraphs, headings, lists, tables or quotes is not.
+3. **Segment ids are `NN:KKK`** (`06:017` = chapter 06, 17th top-level block).
+   They never shift because they are derived from the frozen English side, not
+   from the Hungarian text.
+4. **Review state is a sidecar** (`state/review.json`), never markers inside
+   the markdown. Statuses: implicit `drafted` (no entry), `reviewed`,
+   `flagged` (with `note`). `cursor` remembers the last position.
+5. **Never overwrite reviewed work.** `book adopt` refuses chapters that
+   contain `reviewed` segments unless `--force` is given.
+6. **Do not commit generated state.** `.gitignore` covers `out/`, `drafts/`,
+   `src/images/`, `meta/cover.jpg`, `state/segments.json`.
+
+## Commands
+
+```bash
+make extract                      # english.epub -> src/en/NN-id.md + state/segments.json
+make reindex                      # rebuild state/segments.json from src/en (no extraction)
+make draft MODEL=openai/gpt-5.6   # translate all missing chapters into drafts/<model>--p1/
+make draft MODEL=... CH=06-ch01   # one chapter (CH also accepts ch01 or 6)
+make compare A=... B=... CH=06-ch01   # terminal, segment by segment
+make adopt MODEL=openai/gpt-5.6   # drafts -> src/hu (refuses reviewed chapters)
+make review [CH=...]              # interactive review loop
+make scan                         # LLM consistency report -> state/scan.md
+make epub                         # check + pandoc + epubcheck (must be clean)
+make status                       # progress table
+```
+
+`tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
+`compare`, `adopt`, `build`. Useful flags:
+
+- `book check --model openai/gpt-5.6 --version p1 [chapter…]` — check drafts
+- `book review --status | --done ID | --flag ID "note" | --reset ID`
+- `book compare A B --static` — print everything, no paging
+- `book adopt MODEL --version p2` — adopt a newer prompt version
+
+`opencode models` lists valid ids. Defaults live in the `Makefile`.
+
+## Translation workflow (one model)
+
+1. Curate `meta/glossary.md` (statuses `final`/`proposed`/`keep` are binding).
+2. `make draft MODEL=<id>`; drafts land in `drafts/<model with / → _>--p1/`.
+   The model does a draft pass and a self-revision pass, then `book check`
+   runs; on structural mismatch `tools/draft.sh` does one repair session.
+3. `make compare A=<id> B=<id> CH=<chapter>`; `n`/`p` to move, `q` to quit.
+4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
+   are protected.
+5. `make review` — Enter/d = reviewed, f = flag (note), s = skip, e = $EDITOR,
+   g `ID` = jump, q = quit. Cursor persists between sessions.
+6. `make scan`, read `state/scan.md`, then flag/fix what matters.
+7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
+
+Drafts are keyed by model **and prompt version**. If you change
+`meta/translate-prompt.md` or `meta/style.md` in a way that changes output,
+bump `VERSION` (`make draft VERSION=p2 MODEL=...`) so old and new drafts do
+not mix. `FORCE=1 make draft …` re-drafts existing files.
+
+## Design/tool notes
+
+- **Translation unit = chapter**, not paragraph: the model reads the whole
+  chapter plus `meta/style.md`, `meta/glossary.md`, optional
+  `meta/summaries.md`, and the previous chapter (adopted version preferred
+  over draft) for continuity.
+- **Extraction** parses the OPF spine, skips `cover`, `nav`, `contents`,
+  `halftitle`, `title`, converts XHTML → pandoc JSON, then:
+  strips `pagebreak` spans, unwraps `smallcaps`/all `Span`s, unwraps `Div`s
+  and `Figure`s, drops raw HTML, unwraps `Strong` inside headings. Output is
+  GFM. Image refs stay `../images/NAME`, images are copied to `src/images/`.
+- **Build** uses `--resource-path=src/hu`; that is what makes `../images/…`
+  resolve to `src/images/…` (pandoc resolves against the working directory,
+  not the input file). Do not remove it. `--epub-cover-image meta/cover.jpg`,
+  `--toc --toc-depth=1`, metadata from `meta/meta.yaml`.
+- **epubcheck is a hard gate**: `book build` exits non-zero if it reports
+  errors (warnings are allowed).
+- **Chapter files** are named `NN-idref.md` (spine order): `06-ch01.md`,
+  `11-extra_bonus_chapter.md`, `17-bm03.md`. The 17 chapters / 511 segments
+  are the current index. `status` shows titles.
+- **Chapter selection** accepts the full name, the idref suffix, a numeric
+  prefix, or a 1-based index (`book check ch01`).
+- Non-content pages are included on purpose: praise page, copyright,
+  dedication, foreword, postscripts, back matter. The publisher ads
+  (`15-bm01`–`17-bm03`) are still in the index. If the user decides to drop
+  them, add a `SKIP` set in `cmd_build` (build currently requires every indexed
+  chapter) — do **not** delete `src/en` files, that would renumber ids.
+
+## Gotchas
+
+- `state/segments.json` is gitignored but required by every command. `make
+  reindex` rebuilds it deterministically from `src/en/` (same ids/hashes).
+- `extract --force` also rewrites `src/en/`; do not run it casually after
+  translations exist. It will not touch `src/hu/`, but ids must stay stable.
+- The extracted headers contain chapter numbers embedded in the heading text
+  (`# 1 The Seven-Lesson Schoolteacher`); keep them in the translation.
+- Pandoc's GFM writer escapes characters; run `book reindex` after manually
+  editing `src/en/` is not supported (don't).
+- Terminal width: `compare` wraps to the current terminal; `COLUMNS` is
+  respected via `shutil.get_terminal_size`.
+- `sudo` is passwordless **only** for `/usr/bin/apt-get`, `/usr/bin/apt`,
+  `/usr/bin/dpkg` (`/etc/sudoers.d/alendvai`). Everything else asks for a
+  password. Tools installed: pandoc 3.7.0.2, EPUBCheck 4.2.6, OpenJDK 25.
+
+## Current state (2026-10-23)
+
+- Extraction done: 17 chapters, 511 segments, images extracted, metadata
+  written. Smoke test: adopting the English files as a fake translation
+  produced a clean EPUB (0 errors/warnings); test artifacts were removed.
+- `meta/meta.yaml` still has the **English title** — set the Hungarian title.
+- Glossary is a starter list, not curated; the bake-off and translation have
+  not started.
+- Next: curate glossary → `make draft` for 2–3 models → `make compare` →
+  adopt → review → scan → build.

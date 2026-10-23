@@ -1,0 +1,83 @@
+# Fordítás — terv
+
+English → Hungarian translation of *Dumbing Us Down* (John Taylor Gatto,
+New Society Publishers, 2017), built from `english.epub` into an EPUB 3.
+
+## Decisions
+
+- **Translation unit: chapter.** Each call sees the whole chapter (~2–8k
+  tokens) plus the shared context block (glossary, style guide, chapter
+  summaries, established names, tail of the previous translated chapter).
+- **Alignment: strict 1:1.** Every top-level block in `src/en/NN-id.md`
+  (paragraph, heading, list, table, code block, quote) must have exactly one
+  corresponding block of the same kind in the translation, in the same order.
+  Enforced by `book check`; sentence-level splitting inside a paragraph is
+  fine, paragraph merges/splits are not.
+- **Segment ids are derived from the frozen English side**: `CH:NNN`
+  (e.g. `10:017`), with a content hash. IDs never shift when the Hungarian
+  text is edited.
+- **Review state lives in a sidecar** (`state/review.json`), not in the
+  markdown: no markers for the model to corrupt, no diff noise.
+- **Drafts are per model + prompt version** (`drafts/<model>--p1/`); adoption
+  into `src/hu/` is explicit and refuses to overwrite reviewed chapters.
+- **Comparison UI is terminal-based**, segment by segment (EN above, models
+  side by side).
+
+## Layout
+
+```
+english.epub              source (frozen)
+meta/plan.md              this file
+meta/style.md             Hungarian style guide
+meta/glossary.md          EN → HU term decisions
+meta/meta.yaml            EPUB metadata
+meta/cover.jpg            extracted cover
+meta/translate-prompt.md  prompt used by tools/draft.sh
+src/en/NN-id.md           extracted English chapters (frozen)
+src/hu/NN-id.md           adopted Hungarian translation (edited during review)
+src/images/               extracted images (shared by en/hu references)
+drafts/<model>--p1/       per-model drafts
+state/segments.json       generated segment index (regenerable)
+state/review.json         review status per segment (committed)
+out/book.epub             build output
+```
+
+## Workflow
+
+```bash
+make extract                      # english.epub → src/en + state/segments.json
+make draft MODEL=openai/gpt-5.6   # translate all missing chapters into drafts/
+make compare A=openai/gpt-5.6 B=opencode/gemini-3.7-flash CH=10-ch01
+make adopt MODEL=openai/gpt-5.6   # draft → src/hu (per chapter, refuses reviewed)
+make review                       # interactive: next unreviewed segment
+make scan                         # glossary/consistency report (LLM)
+make epub                         # check + pandoc + epubcheck
+```
+
+Two passes per chapter: the model writes a draft, then revises it against the
+source in the same session (see `meta/translate-prompt.md`). `tools/draft.sh`
+runs `book check` after each chapter and does one repair pass on mismatch.
+
+Review loop: `book review` shows the next unreviewed segment (EN + HU), keys:
+`Enter`/`d` = reviewed, `f` = flag with a note, `s` = skip, `e` = open the
+chapter in `$EDITOR`, `q` = quit. `book review --status` lists progress;
+`book status` gives per-chapter bars.
+
+## Model choice
+
+Default drafter: `openai/gpt-5.6` (strongest all-round for nonfiction in
+2026 blind comparisons). Bake-off against `opencode/gemini-3.7-flash`
+(cheap, literary edge) and `opencode/claude-sonnet-5`. Draft the whole book
+in all three — cost is negligible — then compare representative chapters.
+Hungarian is not covered by most leaderboards, so the decision is made by
+reading, not by benchmarks.
+
+## Status
+
+- [x] Source inspected (EPUB 3, no footnotes, pagebreak spans to strip)
+- [x] Tools installed (pandoc 3.7, EPUBCheck 4.2.6, JRE 25)
+- [x] Scaffolding, extractor, review/compare/adopt/check tooling
+- [ ] Glossary curated by hand
+- [ ] Model bake-off
+- [ ] Translation + review
+- [ ] Final EPUB validation

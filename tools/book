@@ -1,0 +1,899 @@
+#!/usr/bin/env python3
+"""book — translate/extract/review helper for the forditás project.
+
+Subcommands:
+  extract   english.epub -> src/en/NN-id.md + state/segments.json + meta files
+  check     strict 1:1 block alignment of a translation against the source
+  status    per-chapter progress
+  review    interactive segment review (or --status/--done/--flag/--reset)
+  compare   terminal side-by-side of two drafts, segment by segment
+  adopt     copy a draft into src/hu (refuses chapters with reviewed segments)
+  build     check + pandoc + epubcheck
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EN = ROOT / "src" / "en"
+HU = ROOT / "src" / "hu"
+IMAGES = ROOT / "src" / "images"
+DRAFTS = ROOT / "drafts"
+STATE = ROOT / "state"
+META = ROOT / "meta"
+OUT = ROOT / "out"
+SEGMENTS = STATE / "segments.json"
+REVIEW = STATE / "review.json"
+
+PANDOC = shutil.which("pandoc") or str(ROOT / "tools" / "bin" / "pandoc")
+
+BLOCKMAP = {
+    "Para": "para", "Plain": "para", "Header": "heading", "CodeBlock": "code",
+    "Table": "table", "BulletList": "list", "OrderedList": "list",
+    "DefinitionList": "list", "BlockQuote": "quote", "HorizontalRule": "hr",
+    "Div": "div", "RawBlock": "raw", "LineBlock": "para", "Figure": "figure",
+}
+
+
+def die(msg, code=1):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def warn(msg):
+    print(msg, file=sys.stderr)
+
+
+# ---------------------------------------------------------------- pandoc AST
+
+def pandoc_json(text, fmt="gfm"):
+    p = subprocess.run([PANDOC, "-f", fmt, "-t", "json"], input=text,
+                       capture_output=True, text=True)
+    if p.returncode:
+        die(f"pandoc failed: {p.stderr.strip()}")
+    return json.loads(p.stdout)
+
+
+def parse_file(path):
+    return pandoc_json(Path(path).read_text(encoding="utf-8"))["blocks"]
+
+
+def r_inline(x):
+    t = x["t"]
+    c = x.get("c")
+    if t == "Str":
+        return c
+    if t in ("Space", "SoftBreak"):
+        return " "
+    if t == "LineBreak":
+        return "\n"
+    if t in ("Emph", "Strong", "Strikeout", "Superscript", "Subscript",
+             "Underline", "SmallCaps"):
+        return "".join(r_inline(y) for y in c)
+    if t == "Quoted":
+        return "„" + "".join(r_inline(y) for y in c[1]) + "”"
+    if t == "Cite":
+        return "".join(r_inline(y) for y in c[1])
+    if t == "Code":
+        return c[1]
+    if t == "Math":
+        return c[1]
+    if t == "Link":
+        return "".join(r_inline(y) for y in c[1])
+    if t == "Image":
+        return "".join(r_inline(y) for y in c[1]) or "[kép]"
+    if t == "Note":
+        return "[jegyzet]"
+    if t == "Span":
+        return "".join(r_inline(y) for y in c[1])
+    return ""
+
+
+def r_inlines(xs):
+    return "".join(r_inline(x) for x in xs)
+
+
+def r_block(b):
+    t = b["t"]
+    c = b.get("c")
+    if t in ("Para", "Plain", "LineBlock"):
+        return r_inlines(c).strip()
+    if t == "Header":
+        return r_inlines(c[2]).strip()
+    if t == "CodeBlock":
+        return c[1]
+    if t == "BlockQuote":
+        return "\n".join("> " + r_block(x) for x in c)
+    if t == "BulletList":
+        return "\n".join("• " + " ".join(r_block(y) for y in item)
+                         for item in c)
+    if t == "OrderedList":
+        return "\n".join(f"{i}. " + " ".join(r_block(y) for y in item)
+                         for i, item in enumerate(c[1], 1))
+    if t == "DefinitionList":
+        return " / ".join(r_block(y) for item in c for y in item)
+    if t == "Table":
+        head = c[3] if len(c) > 3 else None
+        rows = 0
+        for body in (c[4] if len(c) > 4 else []):
+            rows += len(body[2])
+        return f"[táblázat: {rows} sor]"
+    if t == "Div":
+        return "\n".join(r_block(x) for x in c[1])
+    if t == "Figure":
+        return "\n".join(r_block(x) for x in c[2])
+    if t == "HorizontalRule":
+        return "———"
+    return ""
+
+
+def btype(block):
+    return BLOCKMAP.get(block["t"], block["t"].lower())
+
+
+def block_hash(block):
+    payload = json.dumps(block, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(payload.encode()).hexdigest()[:12]
+
+
+def make_segments(blocks):
+    segs = []
+    for i, b in enumerate(blocks, 1):
+        text = re.sub(r"\s+", " ", r_block(b)).strip()
+        segs.append({
+            "id": None,  # filled by caller with chapter prefix
+            "ord": i,
+            "type": btype(b),
+            "hash": block_hash(b),
+            "preview": text[:140],
+        })
+    return segs
+
+
+# ---------------------------------------------------------------- state I/O
+
+def load_segments():
+    if not SEGMENTS.exists():
+        die("state/segments.json missing — run `book extract english.epub` first")
+    return json.loads(SEGMENTS.read_text(encoding="utf-8"))
+
+
+def save_segments(data):
+    STATE.mkdir(parents=True, exist_ok=True)
+    SEGMENTS.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n",
+                        encoding="utf-8")
+
+
+def load_review():
+    if REVIEW.exists():
+        return json.loads(REVIEW.read_text(encoding="utf-8"))
+    return {"cursor": None, "segments": {}}
+
+
+def save_review(data):
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = REVIEW.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n",
+                   encoding="utf-8")
+    tmp.replace(REVIEW)
+
+
+def chapter_list(segdata):
+    return list(segdata["chapters"].items())
+
+
+def resolve_chapters(segdata, specs):
+    """Accept full names (10-ch01), idrefs (ch01), or numeric prefixes."""
+    if not specs:
+        return list(segdata["chapters"].keys())
+    out = []
+    for spec in specs:
+        spec = spec.removesuffix(".md")
+        matches = [n for n in segdata["chapters"]
+                   if n == spec or n.split("-", 1)[-1] == spec
+                   or n.startswith(spec)]
+        if not matches:
+            # allow a 1-based index
+            try:
+                idx = int(spec)
+                matches = [list(segdata["chapters"])[idx - 1]]
+            except (ValueError, IndexError):
+                pass
+        if not matches:
+            die(f"unknown chapter: {spec}")
+        out.extend(m for m in matches if m not in out)
+    return out
+
+
+def sanitize_model(ref):
+    return ref.replace("/", "__").replace(" ", "-")
+
+
+def draft_dir(model, version="p1"):
+    return DRAFTS / f"{sanitize_model(model)}--{version}"
+
+
+def resolve_draft_dir(ref, version="p1"):
+    p = Path(ref)
+    if p.is_dir():
+        return p
+    cand = draft_dir(ref, version)
+    if cand.is_dir():
+        return cand
+    avail = sorted(x.name for x in DRAFTS.glob("*") if x.is_dir())
+    die(f"no draft directory for {ref!r} (looked for {cand}).\n"
+        f"available: {', '.join(avail) or 'none'}")
+
+
+def now():
+    return datetime.now().isoformat(timespec="seconds")
+
+
+# ---------------------------------------------------------------- extract
+
+NS_OPF = "http://www.idpf.org/2007/opf"
+NS_DC = "http://purl.org/dc/elements/1.1/"
+NS_CONTAINER = "urn:oasis:names:tc:opendocument:xmlns:container"
+SKIP_IDS = {"cover", "nav", "contents", "halftitle", "title"}
+
+
+def clean_inlines(xs):
+    out = []
+    for x in xs:
+        t = x["t"]
+        c = x.get("c")
+        if t == "Span":
+            attr, inner = c
+            if "pagebreak" in (attr[1] or []):
+                continue
+            out.extend(clean_inlines(inner))
+        elif t == "RawInline":
+            continue
+        elif t in ("Emph", "Strong", "Strikeout", "Superscript", "Subscript",
+                   "Underline", "SmallCaps"):
+            out.extend(clean_inlines(c))
+        elif t == "Quoted":
+            out.append({"t": "Quoted", "c": [c[0], clean_inlines(c[1])]})
+        elif t == "Cite":
+            out.extend(clean_inlines(c[1]))
+        elif t == "Link":
+            attr, inner, target = c
+            href = target[0]
+            if href.startswith("#") or href.endswith(".xhtml"):
+                out.extend(clean_inlines(inner))
+            else:
+                out.append({"t": "Link",
+                            "c": [["", [], []], clean_inlines(inner),
+                                  [href, target[1]]]})
+        elif t == "Image":
+            attr, alt, target = c
+            out.append({"t": "Image",
+                        "c": [["", [], []], clean_inlines(alt), target]})
+        elif t == "Note":
+            out.append({"t": "Note", "c": clean_blocks(c)})
+        else:
+            out.append(x)
+    return out
+
+
+def unwrap_strong(xs):
+    out = []
+    for x in xs:
+        if x["t"] == "Strong":
+            out.extend(unwrap_strong(x["c"]))
+        elif x["t"] == "Span":
+            out.extend(unwrap_strong(x["c"][1]))
+        else:
+            out.append(x)
+    return out
+
+
+def clean_blocks(bs):
+    out = []
+    for b in bs:
+        t = b["t"]
+        c = b.get("c")
+        if t in ("Para", "Plain"):
+            inls = clean_inlines(c)
+            if any(i["t"] not in ("Space", "SoftBreak", "LineBreak")
+                   for i in inls):
+                out.append({"t": t, "c": inls})
+        elif t == "Header":
+            lvl, _attr, inls = c
+            inls = unwrap_strong(clean_inlines(inls))
+            if inls:
+                out.append({"t": "Header", "c": [lvl, ["", [], []], inls]})
+        elif t == "Div":
+            out.extend(clean_blocks(c[1]))
+        elif t == "BlockQuote":
+            inner = clean_blocks(c)
+            if inner:
+                out.append({"t": "BlockQuote", "c": inner})
+        elif t == "BulletList":
+            items = [clean_blocks(it) for it in c]
+            items = [it for it in items if it]
+            if items:
+                out.append({"t": "BulletList", "c": items})
+        elif t == "OrderedList":
+            attrs, items = c
+            items = [clean_blocks(it) for it in items]
+            items = [it for it in items if it]
+            if items:
+                out.append({"t": "OrderedList", "c": [attrs, items]})
+        elif t == "Figure":
+            _attr, caption, blocks = c
+            out.extend(clean_blocks(blocks))
+            if isinstance(caption, list) and len(caption) > 1:
+                out.extend(clean_blocks(caption[1]))
+        elif t == "RawBlock":
+            continue
+        else:
+            out.append(b)
+    return out
+
+
+def ast_to_markdown(doc):
+    p = subprocess.run([PANDOC, "-f", "json", "-t", "gfm", "--wrap=none"],
+                       input=json.dumps(doc), capture_output=True, text=True)
+    if p.returncode:
+        die(f"pandoc (json->gfm) failed: {p.stderr.strip()}")
+    md = re.sub(r"\n{3,}", "\n\n", p.stdout).strip() + "\n"
+    return md
+
+
+def cmd_extract(args):
+    src = Path(args.source)
+    if not src.is_absolute():
+        src = ROOT / src
+    if not src.exists():
+        die(f"source not found: {src}")
+    if EN.exists() and any(EN.glob("*.md")) and not args.force:
+        die(f"{EN} already contains chapters; use --force to regenerate")
+
+    import xml.etree.ElementTree as ET
+
+    with zipfile.ZipFile(src) as z:
+        container = ET.fromstring(z.read("META-INF/container.xml"))
+        rootfile = container.find(f".//{{{NS_CONTAINER}}}rootfile")
+        opf_path = rootfile.get("full-path")
+        opf = ET.fromstring(z.read(opf_path))
+        base = opf_path.rsplit("/", 1)[0] if "/" in opf_path else ""
+
+        md = opf.find(f"{{{NS_OPF}}}metadata")
+        dc = lambda tag: (md.findtext(f"{{{NS_DC}}}{tag}") or "").strip()
+        titles = [t.text.strip() for t in md.findall(f"{{{NS_DC}}}title")
+                  if t.text and t.text.strip()]
+        manifest = {}
+        for item in opf.findall(f".//{{{NS_OPF}}}manifest/{{{NS_OPF}}}item"):
+            manifest[item.get("id")] = {
+                "href": item.get("href"),
+                "props": item.get("properties") or "",
+            }
+        spine = [ir.get("idref")
+                 for ir in opf.findall(f".//{{{NS_OPF}}}spine/{{{NS_OPF}}}itemref")]
+
+        EN.mkdir(parents=True, exist_ok=True)
+        IMAGES.mkdir(parents=True, exist_ok=True)
+        chapters = {}
+        seq = 0
+        for idref in spine:
+            item = manifest.get(idref)
+            if not item or idref in SKIP_IDS:
+                continue
+            if "nav" in item["props"].split():
+                continue
+            href = item["href"]
+            xhtml = z.read(f"{base}/{href}").decode("utf-8", "replace")
+            doc = pandoc_json(xhtml, fmt="html")
+            doc["blocks"] = clean_blocks(doc["blocks"])
+            blocks = doc["blocks"]
+            if not blocks:
+                continue
+            seq += 1
+            name = f"{seq:02d}-{idref}"
+            md_text = ast_to_markdown(doc)
+            out = EN / f"{name}.md"
+            out.write_text(md_text, encoding="utf-8")
+
+            # segment index from the final markdown (what translations see)
+            segs = make_segments(pandoc_json(md_text)["blocks"])
+            prefix = f"{seq:02d}"
+            for s in segs:
+                s["id"] = f"{prefix}:{s['ord']:03d}"
+            first_header = next((b for b in blocks if b["t"] == "Header"), None)
+            title = re.sub(r"\s+", " ", r_block(first_header)) if first_header else idref
+            title = title.strip()
+            chapters[name] = {
+                "seq": seq,
+                "idref": idref,
+                "title": title or idref,
+                "segments": segs,
+            }
+            print(f"  {name}.md  {len(segs):4d} segments  {title or idref}")
+
+        # images (shared; markdown references ../images/NAME)
+        for name in z.namelist():
+            if "/images/" in name and not name.endswith("/"):
+                data = z.read(name)
+                (IMAGES / Path(name).name).write_bytes(data)
+                if Path(name).name == "cover.jpg":
+                    (META / "cover.jpg").write_bytes(data)
+
+    save_segments({"generated": now(), "source": src.name,
+                   "chapters": chapters})
+
+    meta = META / "meta.yaml"
+    if not meta.exists():
+        title = titles[0] if titles else "TODO title"
+        subtitle = titles[1] if len(titles) > 1 else ""
+        lines = ["---", f'title: "{title}"']
+        if subtitle:
+            lines.append(f'subtitle: "{subtitle}"')
+        lines += [
+            f'author: "{dc("creator")}"',
+            "lang: hu",
+            f'publisher: "{dc("publisher")}"',
+            f'rights: "{dc("rights")}"',
+            f'identifier: "{dc("identifier")}"',
+            "---",
+        ]
+        meta.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"wrote {meta} (set the Hungarian title!)")
+
+    print(f"done: {len(chapters)} chapters, "
+          f"{sum(len(c['segments']) for c in chapters.values())} segments")
+
+
+# ---------------------------------------------------------------- reindex
+
+def cmd_reindex(args):
+    """Rebuild state/segments.json from the frozen src/en files."""
+    if not EN.exists():
+        die(f"{EN} does not exist")
+    files = sorted(EN.glob("*.md"))
+    if not files:
+        die("no chapters in src/en")
+    chapters = {}
+    for i, p in enumerate(files, 1):
+        blocks = parse_file(p)
+        segs = make_segments(blocks)
+        prefix = f"{i:02d}"
+        for s in segs:
+            s["id"] = f"{prefix}:{s['ord']:03d}"
+        hdr = next((b for b in blocks if b["t"] == "Header"), None)
+        title = re.sub(r"\s+", " ", r_block(hdr)).strip() if hdr else p.stem
+        chapters[p.stem] = {"seq": i, "idref": p.stem.split("-", 1)[-1],
+                            "title": title, "segments": segs}
+    save_segments({"generated": now(), "source": "reindex",
+                   "chapters": chapters})
+    print(f"reindexed {len(chapters)} chapters, "
+          f"{sum(len(c['segments']) for c in chapters.values())} segments")
+
+
+# ---------------------------------------------------------------- check
+
+def chapter_blocks(path):
+    if not Path(path).exists():
+        return None
+    return parse_file(path)
+
+
+def check_chapter(en_path, tr_path):
+    en = chapter_blocks(en_path)
+    tr = chapter_blocks(tr_path)
+    if en is None:
+        return False, "source missing"
+    if tr is None:
+        return False, "translation missing"
+    et = [btype(b) for b in en]
+    tt = [btype(b) for b in tr]
+    problems = []
+    if len(et) != len(tt):
+        problems.append(f"block count {len(et)} (en) vs {len(tt)} (hu)")
+    n = min(len(et), len(tt))
+    for i in range(n):
+        if et[i] != tt[i]:
+            problems.append(f"segment {i + 1:03d}: expected {et[i]}, got {tt[i]}")
+            if len(problems) >= 12:
+                problems.append("…")
+                break
+    return (not problems), "; ".join(problems)
+
+
+def cmd_check(args):
+    segdata = load_segments()
+    chapters = resolve_chapters(segdata, args.chapters)
+    if args.model:
+        tdir = draft_dir(args.model, args.version)
+    else:
+        tdir = HU
+    bad = missing = 0
+    for name in chapters:
+        tr = tdir / f"{name}.md"
+        ok, msg = check_chapter(EN / f"{name}.md", tr)
+        if not tr.exists():
+            missing += 1
+            if args.all or args.strict:
+                print(f"✗ {name}: no translation")
+            continue
+        if ok:
+            print(f"✓ {name}")
+        else:
+            bad += 1
+            print(f"✗ {name}: {msg}")
+    if bad or (missing and (args.strict or args.all)):
+        sys.exit(1)
+    if missing:
+        print(f"({missing} chapter(s) not translated yet)")
+        if args.strict:
+            sys.exit(1)
+
+
+# ---------------------------------------------------------------- status
+
+def cmd_status(args):
+    segdata = load_segments()
+    rev = load_review()
+    print(f"{'chapter':22} {'title':38} {'seg':>5} {'rev':>5} {'flag':>5}  state")
+    tot = tot_rev = tot_flag = 0
+    for name, ch in chapter_list(segdata):
+        n = len(ch["segments"])
+        ids = [s["id"] for s in ch["segments"]]
+        reviewed = sum(1 for i in ids
+                       if rev["segments"].get(i, {}).get("status") == "reviewed")
+        flagged = sum(1 for i in ids
+                      if rev["segments"].get(i, {}).get("status") == "flagged")
+        exists = (HU / f"{name}.md").exists()
+        state = ("reviewed" if reviewed == n and n else
+                 "reviewing" if reviewed else
+                 "adopted" if exists else "—")
+        tot += n
+        tot_rev += reviewed
+        tot_flag += flagged
+        title = ch["title"][:36]
+        print(f"{name:22} {title:38} {n:5d} {reviewed:5d} {flagged:5d}  {state}")
+    pct = (100 * tot_rev // tot) if tot else 0
+    print(f"\ntotal {tot} segments, {tot_rev} reviewed ({pct}%), {tot_flag} flagged")
+
+
+# ---------------------------------------------------------------- review
+
+def build_units(segdata, rev, chapters):
+    """Return [(chapter, seg_index, seg, en_block, hu_block)] for adopted ch."""
+    units = []
+    for name in chapters:
+        hu_path = HU / f"{name}.md"
+        if not hu_path.exists():
+            continue
+        en_blocks = parse_file(EN / f"{name}.md")
+        hu_blocks = parse_file(hu_path)
+        ch = segdata["chapters"][name]
+        for idx, seg in enumerate(ch["segments"]):
+            units.append({
+                "chapter": name,
+                "title": ch["title"],
+                "idx": idx,
+                "seg": seg,
+                "en": en_blocks[idx] if idx < len(en_blocks) else None,
+                "hu": hu_blocks[idx] if idx < len(hu_blocks) else None,
+                "hu_count": len(hu_blocks),
+                "en_count": len(en_blocks),
+            })
+    return units
+
+
+def show_unit(u, width, color=True):
+    dim = "\033[2m" if color else ""
+    bold = "\033[1m" if color else ""
+    reset = "\033[0m" if color else ""
+    status = load_review()["segments"].get(u["seg"]["id"], {}).get("status", "-")
+    print(f"\n{bold}{u['chapter']} · {u['seg']['id']} · "
+          f"{u['idx'] + 1}/{u['en_count']} · {status}{reset}")
+    print(f"{dim}EN ({u['seg']['type']}){reset}")
+    for line in wrap_text(r_block(u["en"]), width):
+        print("  " + line)
+    print(f"{dim}HU{reset}")
+    if u["hu"] is None:
+        print("  (missing — structure mismatch)")
+    else:
+        for line in wrap_text(r_block(u["hu"]), width):
+            print("  " + line)
+
+
+def wrap_text(text, width):
+    lines = []
+    for para in text.split("\n"):
+        lines.extend(textwrap.wrap(para, width=width,
+                                   break_long_words=False,
+                                   break_on_hyphens=False) or [""])
+    return lines
+
+
+def cmd_review(args):
+    segdata = load_segments()
+    rev = load_review()
+    chapters = resolve_chapters(segdata, args.chapters)
+
+    if args.status:
+        units = build_units(segdata, rev, chapters)
+        n = len(units)
+        done = sum(1 for u in units
+                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
+                   == "reviewed")
+        flagged = [u["seg"]["id"] for u in units
+                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
+                   == "flagged"]
+        print(f"{done}/{n} segments reviewed in {len(chapters)} chapter(s)")
+        if flagged:
+            print("flagged: " + ", ".join(flagged))
+        return
+
+    if args.done or args.flag or args.reset:
+        sid = args.done or args.flag or args.reset
+        entry = rev["segments"].setdefault(sid, {})
+        if args.done:
+            entry.update(status="reviewed", ts=now())
+            msg = "reviewed"
+        elif args.flag:
+            entry.update(status="flagged", note=args.flag, ts=now())
+            msg = "flagged"
+        else:
+            rev["segments"].pop(sid, None)
+            msg = "cleared"
+        # keep cursor after the touched segment
+        rev["cursor"] = sid
+        save_review(rev)
+        print(f"{sid}: {msg}")
+        return
+
+    units = build_units(segdata, rev, chapters)
+    if not units:
+        die("no adopted chapters to review (run `book adopt ...` first)")
+    by_id = {u["seg"]["id"]: i for i, u in enumerate(units)}
+    start = 0
+    if args.start:
+        start = by_id.get(args.start, 0)
+    elif rev.get("cursor") in by_id:
+        start = by_id[rev["cursor"]]
+    else:
+        for i, u in enumerate(units):
+            if rev["segments"].get(u["seg"]["id"], {}).get("status") != "reviewed":
+                start = i
+                break
+
+    width = min(100, shutil.get_terminal_size((100, 24)).columns - 4)
+    i = start
+    while 0 <= i < len(units):
+        u = units[i]
+        show_unit(u, width, color=sys.stdout.isatty())
+        sid = u["seg"]["id"]
+        try:
+            cmd = input("\n[Enter/d]one  [f]lag  [s]kip  [e]dit  "
+                        "[g]oto  [q]uit > ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if cmd in ("", "d", "y"):
+            rev["segments"][sid] = {"status": "reviewed", "ts": now()}
+            i += 1
+        elif cmd.startswith("f"):
+            note = cmd[1:].strip() or input("note: ").strip()
+            rev["segments"][sid] = {"status": "flagged", "note": note,
+                                    "ts": now()}
+            i += 1
+        elif cmd == "s":
+            i += 1
+        elif cmd == "e":
+            editor = os.environ.get("EDITOR", "vi")
+            subprocess.call([editor, str(HU / f"{u['chapter']}.md")])
+            units = build_units(segdata, rev, chapters)
+        elif cmd.startswith("g"):
+            target = cmd[1:].strip()
+            if target in by_id:
+                i = by_id[target]
+        elif cmd in ("q", "quit"):
+            break
+        rev["cursor"] = units[min(i, len(units) - 1)]["seg"]["id"]
+        save_review(rev)
+    save_review(rev)
+    print("saved state/review.json")
+
+
+# ---------------------------------------------------------------- compare
+
+def columns(a, b, width):
+    w = max(20, (width - 3) // 2)
+    aw = wrap_text(a, w)
+    bw = wrap_text(b, w)
+    out = []
+    for i in range(max(len(aw), len(bw))):
+        left = aw[i] if i < len(aw) else ""
+        right = bw[i] if i < len(bw) else ""
+        out.append(f"{left:<{w}} │ {right}")
+    return "\n".join(out)
+
+
+def cmd_compare(args):
+    segdata = load_segments()
+    a_dir = resolve_draft_dir(args.a, args.version)
+    b_dir = resolve_draft_dir(args.b, args.version)
+    chapters = resolve_chapters(segdata, args.chapters)
+    width = min(120, shutil.get_terminal_size((120, 24)).columns)
+    color = sys.stdout.isatty()
+
+    for name in chapters:
+        en_blocks = parse_file(EN / f"{name}.md")
+        a_blocks = chapter_blocks(a_dir / f"{name}.md")
+        b_blocks = chapter_blocks(b_dir / f"{name}.md")
+        if a_blocks is None or b_blocks is None:
+            warn(f"{name}: missing draft in {a_dir if a_blocks is None else b_dir}")
+            continue
+        n = max(len(en_blocks), len(a_blocks), len(b_blocks))
+        i = 0
+        while i < n:
+            en = r_block(en_blocks[i]) if i < len(en_blocks) else "(nincs)"
+            a = r_block(a_blocks[i]) if i < len(a_blocks) else "(nincs)"
+            b = r_block(b_blocks[i]) if i < len(b_blocks) else "(nincs)"
+            head = f"{name} · block {i + 1}/{n} · {btype(en_blocks[i]) if i < len(en_blocks) else '?'}"
+            if color:
+                print(f"\n\033[1m{head}\033[0m")
+                print("\033[2mEN\033[0m")
+            else:
+                print(f"\n{head}\nEN")
+            for line in wrap_text(en, width):
+                print("  " + line)
+            print(columns(a, b, width))
+            if args.static:
+                i += 1
+                continue
+            try:
+                cmd = input("[Enter/n]ext  [p]rev  [q]uit > ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return
+            if cmd == "q":
+                return
+            i += -1 if cmd == "p" else 1
+
+
+# ---------------------------------------------------------------- adopt
+
+def cmd_adopt(args):
+    segdata = load_segments()
+    src_dir = resolve_draft_dir(args.model, args.version)
+    chapters = resolve_chapters(segdata, args.chapters or
+                                [p.stem for p in sorted(src_dir.glob("*.md"))])
+    rev = load_review()
+    HU.mkdir(parents=True, exist_ok=True)
+    for name in chapters:
+        src = src_dir / f"{name}.md"
+        if not src.exists():
+            warn(f"{name}: no draft in {src_dir}")
+            continue
+        ids = [s["id"] for s in segdata["chapters"][name]["segments"]]
+        reviewed = [i for i in ids
+                    if rev["segments"].get(i, {}).get("status") == "reviewed"]
+        if reviewed and not args.force:
+            warn(f"{name}: {len(reviewed)} reviewed segment(s); "
+                 f"refusing (use --force to overwrite)")
+            continue
+        shutil.copy2(src, HU / f"{name}.md")
+        for i in ids:
+            entry = rev["segments"].setdefault(i, {})
+            entry.setdefault("status", "drafted")
+            entry["model"] = args.model
+        print(f"adopted {name} ← {src_dir.name}")
+
+
+# ---------------------------------------------------------------- build
+
+def cmd_build(args):
+    segdata = load_segments()
+    missing = []
+    for name in segdata["chapters"]:
+        if not (HU / f"{name}.md").exists():
+            missing.append(name)
+    if missing:
+        die("not adopted: " + ", ".join(missing) +
+            "\nrun `make adopt MODEL=...` for the remaining chapters")
+    bad = []
+    for name in segdata["chapters"]:
+        ok, msg = check_chapter(EN / f"{name}.md", HU / f"{name}.md")
+        if not ok:
+            bad.append(f"{name}: {msg}")
+    if bad:
+        die("structure check failed:\n  " + "\n  ".join(bad))
+    meta = META / "meta.yaml"
+    if not meta.exists():
+        die("meta/meta.yaml missing")
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / "book.epub"
+    files = [str(HU / f"{n}.md") for n in sorted(segdata["chapters"])]
+    cmd = [PANDOC, "--metadata-file", str(meta), "--toc", "--toc-depth=1",
+           f"--resource-path={HU}", "-o", str(out)]
+    if (META / "cover.jpg").exists():
+        cmd += ["--epub-cover-image", str(META / "cover.jpg")]
+    cmd += files
+    print("running:", " ".join(cmd), flush=True)
+    p = subprocess.run(cmd)
+    if p.returncode:
+        die("pandoc build failed")
+    print(f"wrote {out} ({out.stat().st_size // 1024} KiB)")
+    epubcheck = shutil.which("epubcheck")
+    if epubcheck:
+        print("\nepubcheck:", flush=True)
+        rc = subprocess.run([epubcheck, str(out)]).returncode
+        if rc:
+            die("epubcheck reported errors", rc)
+    else:
+        warn("epubcheck not installed; skipping validation")
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser(prog="book")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("extract")
+    p.add_argument("source", nargs="?", default="english.epub")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_extract)
+
+    p = sub.add_parser("reindex")
+    p.set_defaults(func=cmd_reindex)
+
+    p = sub.add_parser("check")
+    p.add_argument("chapters", nargs="*")
+    p.add_argument("--model")
+    p.add_argument("--version", default="p1")
+    p.add_argument("--all", action="store_true",
+                   help="report untranslated chapters as failures")
+    p.add_argument("--strict", action="store_true")
+    p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("status")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("review")
+    p.add_argument("chapters", nargs="*")
+    p.add_argument("--status", action="store_true")
+    p.add_argument("--done", metavar="ID")
+    p.add_argument("--flag", metavar="ID")
+    p.add_argument("--reset", metavar="ID")
+    p.add_argument("--start", metavar="ID")
+    p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("compare")
+    p.add_argument("a")
+    p.add_argument("b")
+    p.add_argument("chapters", nargs="*")
+    p.add_argument("--version", default="p1")
+    p.add_argument("--static", action="store_true")
+    p.set_defaults(func=cmd_compare)
+
+    p = sub.add_parser("adopt")
+    p.add_argument("model")
+    p.add_argument("chapters", nargs="*")
+    p.add_argument("--version", default="p1")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_adopt)
+
+    p = sub.add_parser("build")
+    p.set_defaults(func=cmd_build)
+
+    args = ap.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

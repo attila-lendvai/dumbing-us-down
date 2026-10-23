@@ -1,0 +1,11 @@
+out/
+drafts/
+src/images/
+meta/cover.jpg
+state/segments.json
+state/scan.md
+state/*.tmp
+tools/bin/
+tools/sysroot/
+__pycache__/
+*.pyc
