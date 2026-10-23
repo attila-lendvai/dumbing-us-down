@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-MODEL="${MODEL:-openai/gpt-5.6}"
+MODEL="${MODEL:-opencode-go/gpt-5.6-luna}"
 
 mkdir -p state
 opencode run --auto -m "$MODEL" --title "consistency scan" \

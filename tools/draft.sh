@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Translate chapters with one model into drafts/<model>--<version>/.
-# Usage: MODEL=openai/gpt-5.6 tools/draft.sh [chapter ...]
+# Usage: MODEL=opencode-go/gpt-5.6-luna tools/draft.sh [chapter ...]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 MODEL="${MODEL:?usage: MODEL=provider/model tools/draft.sh [chapter ...]}"
 VERSION="${PROMPT_VERSION:-p1}"
-OUT="drafts/$(echo "$MODEL" | tr '/' '_')--${VERSION}"
+OUT="drafts/${MODEL//\//__}--${VERSION}"
 mkdir -p "$OUT"
 
 if [ "$#" -gt 0 ]; then

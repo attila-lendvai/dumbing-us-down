@@ -38,10 +38,10 @@ Everything is driven by `tools/book` (Python 3, stdlib only) plus `pandoc`,
 ```bash
 make extract                      # english.epub -> src/en/NN-id.md + state/segments.json
 make reindex                      # rebuild state/segments.json from src/en (no extraction)
-make draft MODEL=openai/gpt-5.6   # translate all missing chapters into drafts/<model>--p1/
+make draft MODEL=opencode-go/gpt-5.6-luna   # translate all missing chapters into drafts/<model>--p1/
 make draft MODEL=... CH=06-ch01   # one chapter (CH also accepts ch01 or 6)
 make compare A=... B=... CH=06-ch01   # terminal, segment by segment
-make adopt MODEL=openai/gpt-5.6   # drafts -> src/hu (refuses reviewed chapters)
+make adopt MODEL=opencode-go/gpt-5.6-luna   # drafts -> src/hu (refuses reviewed chapters)
 make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # check + pandoc + epubcheck (must be clean)
@@ -51,17 +51,25 @@ make status                       # progress table
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
 `compare`, `adopt`, `build`. Useful flags:
 
-- `book check --model openai/gpt-5.6 --version p1 [chapter…]` — check drafts
+- `book check --model opencode-go/gpt-5.6-luna --version p1 [chapter…]` — check drafts
 - `book review --status | --done ID | --flag ID "note" | --reset ID`
 - `book compare A B --static` — print everything, no paging
 - `book adopt MODEL --version p2` — adopt a newer prompt version
 
 `opencode models` lists valid ids. Defaults live in the `Makefile`.
 
+**Provider reality (2026-10-23):** only the **OpenCode Go** subscription
+provider (`opencode-go/...`) is usable here. `openai/...` fails with
+`credit_balance_exhausted`; `opencode/...` (OpenCode Console) fails with
+`API key has expired`. Verified working: `opencode-go/gpt-5.6-luna`,
+`opencode-go/gpt-6-luna`, `opencode-go/deepseek-v4.1-flash`. Always test a
+new id with `opencode run -m <id> "Reply OK"` before wiring it into the
+Makefile.
+
 ## Translation workflow (one model)
 
 1. Curate `meta/glossary.md` (statuses `final`/`proposed`/`keep` are binding).
-2. `make draft MODEL=<id>`; drafts land in `drafts/<model with / → _>--p1/`.
+2. `make draft MODEL=<id>`; drafts land in `drafts/<model with / → __>--p1/`.
    The model does a draft pass and a self-revision pass, then `book check`
    runs; on structural mismatch `tools/draft.sh` does one repair session.
 3. `make compare A=<id> B=<id> CH=<chapter>`; `n`/`p` to move, `q` to quit.
@@ -126,8 +134,12 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 - Extraction done: 17 chapters, 511 segments, images extracted, metadata
   written. Smoke test: adopting the English files as a fake translation
   produced a clean EPUB (0 errors/warnings); test artifacts were removed.
+- Model access verified: only `opencode-go/*` works (OpenAI: no credits,
+  OpenCode Console: expired key). `03-dedication` was drafted end-to-end with
+  `opencode-go/gpt-5.6-luna` and `opencode-go/gpt-6-luna` as a pipeline test;
+  both pass `book check` and are in `drafts/` for `book compare`.
 - `meta/meta.yaml` still has the **English title** — set the Hungarian title.
-- Glossary is a starter list, not curated; the bake-off and translation have
-  not started.
-- Next: curate glossary → `make draft` for 2–3 models → `make compare` →
+- Glossary is a starter list, not curated; the full-book translation has not
+  started.
+- Next: curate glossary → `make draft` for both models → `make compare` →
   adopt → review → scan → build.

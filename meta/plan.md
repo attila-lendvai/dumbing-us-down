@@ -46,9 +46,9 @@ out/book.epub             build output
 
 ```bash
 make extract                      # english.epub → src/en + state/segments.json
-make draft MODEL=openai/gpt-5.6   # translate all missing chapters into drafts/
-make compare A=openai/gpt-5.6 B=opencode/gemini-3.7-flash CH=10-ch01
-make adopt MODEL=openai/gpt-5.6   # draft → src/hu (per chapter, refuses reviewed)
+make draft MODEL=opencode-go/gpt-5.6-luna   # translate all missing chapters into drafts/
+make compare A=opencode-go/gpt-5.6-luna B=opencode-go/gpt-6-luna CH=10-ch01
+make adopt MODEL=opencode-go/gpt-5.6-luna   # draft → src/hu (per chapter, refuses reviewed)
 make review                       # interactive: next unreviewed segment
 make scan                         # glossary/consistency report (LLM)
 make epub                         # check + pandoc + epubcheck
@@ -65,12 +65,12 @@ chapter in `$EDITOR`, `q` = quit. `book review --status` lists progress;
 
 ## Model choice
 
-Default drafter: `openai/gpt-5.6` (strongest all-round for nonfiction in
-2026 blind comparisons). Bake-off against `opencode/gemini-3.7-flash`
-(cheap, literary edge) and `opencode/claude-sonnet-5`. Draft the whole book
-in all three — cost is negligible — then compare representative chapters.
-Hungarian is not covered by most leaderboards, so the decision is made by
-reading, not by benchmarks.
+Default drafter: `opencode-go/gpt-5.6-luna`, the model family the OpenCode Go
+subscription exposes here. Bake-off against `opencode-go/gpt-6-luna`. Other
+providers are configured but unusable (OpenAI: no credits; OpenCode Console:
+expired key), verified 2026-10-23. Cost is negligible for a whole book, so
+draft everything before comparing. Hungarian is not covered by most
+leaderboards, so the decision is made by reading, not by benchmarks.
 
 ## Status
 
