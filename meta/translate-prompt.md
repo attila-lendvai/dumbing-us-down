@@ -38,6 +38,9 @@ nothing else:
 5. Hungarian typography per style guide: `„…”`, spaced en dash ` – `,
    decimal comma, `1990-es évek`.
 6. Headings: sentence case, keep leading numbers.
+7. Never emit placeholder text (`TODO`, `XXX`, `…`): if a glossary value is
+   missing or still marked as undecided, keep the English original in
+   italics and move on.
 
 ## Method (two passes)
 

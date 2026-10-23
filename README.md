@@ -4,8 +4,9 @@ Translate `english.epub` (John Taylor Gatto, nonfiction) into Hungarian and
 build a validated EPUB 3. Chapters are translated one at a time, reviewed
 paragraph by paragraph, then assembled with pandoc.
 
-**Status:** source extracted (17 chapters, 511 segments); translation and
-review have not started. The glossary is a starter list and the title in
+**Status:** source extracted (17 chapters, 511 segments). First draft done:
+the foreword, with `opencode/gpt-6.1-sol` (`drafts/opencode__gpt-6.1-sol--p1/`).
+Review has not started. The glossary is a starter list and the title in
 `meta/meta.yaml` is still English — both need a human decision.
 
 ## Requirements

@@ -37,4 +37,9 @@ Curate this by hand before the bake-off; the translator treats `final` and
 | John Taylor Gatto | John Taylor Gatto | keep | |
 | Zachary Slayback | Zachary Slayback | keep | |
 | New Society Publishers | New Society Publishers | keep | |
-| Dumbing Us Down | *TODO: Hungarian title* | proposed | decide before build |
+| Dumbing Us Down | *Dumbing Us Down* | keep | Hungarian title not decided yet — keep the English title in italics |
+| Ivy League | Ivy League (amerikai elitegyetemek szövetsége) | proposed | gloss on first mention, then Ivy League |
+| K–12 | K–12 (az óvodai előkészítőtől a 12. évfolyamig) | proposed | keep the abbreviation, gloss on first use |
+| No Child Left Behind | No Child Left Behind („Senki sem maradhat le”) törvény | proposed | |
+| deschooling | az iskolai beidegződések levetkőzése | proposed | |
+| Praxis | Praxis | keep | company name |

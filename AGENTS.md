@@ -58,13 +58,12 @@ make status                       # progress table
 
 `opencode models` lists valid ids. Defaults live in the `Makefile`.
 
-**Provider reality (2026-10-23):** only the **OpenCode Go** subscription
-provider (`opencode-go/...`) is usable. `openai/...` → no credits.
-`opencode/...` (Console) key is valid again, but the account has **no funds**
-(`Insufficient account funds`; some ids also report `Model unavailable`).
-Verified working: `opencode-go/gpt-6-luna`, `gpt-5.6-luna`,
-`gemini-4-argon-contributor`, `deepseek-v4-pro`/`-flash`, `qwen3.8-*`,
-`claude-haiku-5-5`. Always test a new id with
+**Provider reality (2026-10-23):** OpenCode Console (`opencode/...`) is
+funded and works for `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-astra`, `gpt-6-luna`,
+`claude-sonnet-5`. `gpt-5.6-sol` and `gemini-3.7-flash` report
+`Model unavailable` (plan restriction); `openai/...` still has no credits.
+OpenCode Go remains the default provider (`gpt-6-luna`); `opencode/gpt-6.1-sol`
+is the top-tier option used for the foreword draft. Always test a new id with
 `opencode run -m <id> "Reply OK"` before wiring it into the Makefile.
 
 ## Translation workflow (one model)
