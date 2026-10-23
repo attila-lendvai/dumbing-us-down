@@ -244,6 +244,16 @@ NS_OPF = "http://www.idpf.org/2007/opf"
 NS_DC = "http://purl.org/dc/elements/1.1/"
 NS_CONTAINER = "urn:oasis:names:tc:opendocument:xmlns:container"
 SKIP_IDS = {"cover", "nav", "contents", "halftitle", "title"}
+TITLE_OVERRIDES = {
+    "copyright": "Copyright",
+    "dedication": "Dedication",
+    "fm01": "Praise",
+    "extra_bonus_chapter": "Extra bonus chapter",
+}
+
+
+def fallback_title(idref):
+    return TITLE_OVERRIDES.get(idref, idref)
 
 
 def clean_inlines(xs):
@@ -410,8 +420,8 @@ def cmd_extract(args):
             for s in segs:
                 s["id"] = f"{prefix}:{s['ord']:03d}"
             first_header = next((b for b in blocks if b["t"] == "Header"), None)
-            title = re.sub(r"\s+", " ", r_block(first_header)) if first_header else idref
-            title = title.strip()
+            title = re.sub(r"\s+", " ", r_block(first_header)) if first_header else fallback_title(idref)
+            title = title.strip() or fallback_title(idref)
             chapters[name] = {
                 "seq": seq,
                 "idref": idref,
@@ -470,9 +480,11 @@ def cmd_reindex(args):
         for s in segs:
             s["id"] = f"{prefix}:{s['ord']:03d}"
         hdr = next((b for b in blocks if b["t"] == "Header"), None)
-        title = re.sub(r"\s+", " ", r_block(hdr)).strip() if hdr else p.stem
-        chapters[p.stem] = {"seq": i, "idref": p.stem.split("-", 1)[-1],
-                            "title": title, "segments": segs}
+        idref = p.stem.split("-", 1)[-1]
+        title = re.sub(r"\s+", " ", r_block(hdr)).strip() if hdr else fallback_title(idref)
+        chapters[p.stem] = {"seq": i, "idref": idref,
+                            "title": title or fallback_title(idref),
+                            "segments": segs}
     save_segments({"generated": now(), "source": "reindex",
                    "chapters": chapters})
     print(f"reindexed {len(chapters)} chapters, "
@@ -632,7 +644,9 @@ def cmd_review(args):
         flagged = [u["seg"]["id"] for u in units
                    if rev["segments"].get(u["seg"]["id"], {}).get("status")
                    == "flagged"]
-        print(f"{done}/{n} segments reviewed in {len(chapters)} chapter(s)")
+        adopted = len({u["chapter"] for u in units})
+        print(f"{done}/{n} segments reviewed "
+              f"({adopted} adopted chapter(s))")
         if flagged:
             print("flagged: " + ", ".join(flagged))
         return
@@ -780,17 +794,17 @@ def cmd_adopt(args):
             warn(f"{name}: no draft in {src_dir}")
             continue
         ids = [s["id"] for s in segdata["chapters"][name]["segments"]]
-        reviewed = [i for i in ids
-                    if rev["segments"].get(i, {}).get("status") == "reviewed"]
-        if reviewed and not args.force:
-            warn(f"{name}: {len(reviewed)} reviewed segment(s); "
+        touched = [i for i in ids
+                   if rev["segments"].get(i, {}).get("status")
+                   in ("reviewed", "flagged")]
+        if touched and not args.force:
+            warn(f"{name}: {len(touched)} reviewed/flagged segment(s); "
                  f"refusing (use --force to overwrite)")
             continue
         shutil.copy2(src, HU / f"{name}.md")
-        for i in ids:
-            entry = rev["segments"].setdefault(i, {})
-            entry.setdefault("status", "drafted")
-            entry["model"] = args.model
+        rev.setdefault("chapters", {})[name] = {
+            "model": args.model, "version": args.version, "adopted": now(),
+        }
         print(f"adopted {name} ← {src_dir.name}")
 
 
