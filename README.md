@@ -75,6 +75,7 @@ out/book.epub       build output (gitignored)
 | `u` | undo this segment's status |
 | `g` | jump to a segment id (`05:003`, `5:3`, or `003` for this chapter) |
 | `e` | open the chapter in `$EDITOR` |
+| `SPACE` / `r` | re-read the chapter from disk (automatic when the file changes) |
 | `[` / `]` | previous / next chapter |
 | `F` | jump to the next flagged segment |
 | `?` | help |

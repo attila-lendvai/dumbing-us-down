@@ -614,6 +614,9 @@ def show_unit(u, width, color=True):
     for line in wrap_text(r_block(u["en"]), width):
         print("  " + line)
     print(f"{dim}HU{reset}")
+    if u["hu_count"] != u["en_count"]:
+        print(f"  [!] structure mismatch: EN {u['en_count']} blocks, "
+              f"HU {u['hu_count']} — run `book check`")
     if u["hu"] is None:
         print("  (missing — structure mismatch)")
     else:
@@ -639,6 +642,7 @@ REVIEW_HELP = """\
   u            undo this segment's status
   g            go to a segment id (05:003, 5:3, or 003 for this chapter)
   e            open the chapter in $EDITOR
+  SPACE / r    re-read the chapter from disk (happens automatically on change)
   [ / ]        previous / next chapter
   F            jump to the next flagged segment
   ?            this help
@@ -759,16 +763,43 @@ def cmd_review(args):
     width = min(100, shutil.get_terminal_size((100, 24)).columns - 4)
     i = start
     total = len(units)
+
+    def file_mtimes():
+        out = {}
+        for name in {x["chapter"] for x in units}:
+            try:
+                out[name] = (HU / f"{name}.md").stat().st_mtime_ns
+            except FileNotFoundError:
+                out[name] = None
+        return out
+
+    mtimes = file_mtimes()
+
     while 0 <= i < total:
         u = units[i]
         sid = u["seg"]["id"]
+
+        # pick up edits made outside the review (e.g. Emacs over SSH)
+        if file_mtimes() != mtimes:
+            units = build_units(segdata, rev, chapters)
+            by_id = {x["seg"]["id"]: k for k, x in enumerate(units)}
+            total = len(units)
+            if not total:
+                break
+            i = by_id.get(sid, min(i, total - 1))
+            mtimes = file_mtimes()
+            print("(file changed on disk — reloaded)")
+            u = units[i]
+            sid = u["seg"]["id"]
+
         show_unit(u, width, color=sys.stdout.isatty())
         st = status_of(sid)
         note = rev["segments"].get(sid, {}).get("note")
         print(f"\n[{i + 1}/{total}] {sid} · {st}"
               + (f" · {note}" if note else ""))
         print("d done  n next  p prev  f flag  u undo  g goto  e edit  "
-              "[ ] chapter  F flagged  q quit  ? help", flush=True)
+              "SPACE reload  [ ] chapter  F flagged  q quit  ? help",
+              flush=True)
 
         key = read_key()
 
@@ -808,6 +839,15 @@ def cmd_review(args):
                        if x["chapter"] == u["chapter"]]
                 print(f"unknown segment {target!r}; this chapter has "
                       f"{ids[0]} … {ids[-1]}")
+        elif key in ("r", " "):
+            units = build_units(segdata, rev, chapters)
+            by_id = {x["seg"]["id"]: k for k, x in enumerate(units)}
+            total = len(units)
+            if not total:
+                break
+            i = by_id.get(sid, min(i, total - 1))
+            mtimes = file_mtimes()
+            print("(reloaded)")
         elif key == "e":
             editor = os.environ.get("EDITOR", "vi")
             subprocess.call([editor, str(HU / f"{u['chapter']}.md")])
@@ -815,6 +855,7 @@ def cmd_review(args):
             by_id = {x["seg"]["id"]: k for k, x in enumerate(units)}
             total = len(units)
             i = by_id.get(sid, min(i, total - 1))
+            mtimes = file_mtimes()
         elif key == "]":
             j = i + 1
             while j < total and units[j]["chapter"] == u["chapter"]:

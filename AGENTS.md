@@ -76,7 +76,8 @@ is the top-tier option used for the foreword draft. Always test a new id with
 4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
    are protected.
 5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f = flag
-   (note), u = undo, s = skip, e = $EDITOR, g = goto id, [ ] = chapter,
+   (note), u = undo, s = skip, e = $EDITOR, g = goto id, SPACE/r = reload
+   from disk (also automatic when the file's mtime changes), [ ] = chapter,
    F = next flagged, q = quit. The cursor persists between sessions.
 6. `make scan`, read `state/scan.md`, then flag/fix what matters.
 7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
