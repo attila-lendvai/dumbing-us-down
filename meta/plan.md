@@ -46,9 +46,9 @@ out/book.epub             build output
 
 ```bash
 make extract                      # english.epub → src/en + state/segments.json
-make draft MODEL=opencode-go/gpt-5.6-luna   # translate all missing chapters into drafts/
-make compare A=opencode-go/gpt-5.6-luna B=opencode-go/gpt-6-luna CH=10-ch01
-make adopt MODEL=opencode-go/gpt-5.6-luna   # draft → src/hu (per chapter, refuses reviewed)
+make draft MODEL=opencode-go/gpt-6-luna   # translate all missing chapters into drafts/
+make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=10-ch01
+make adopt MODEL=opencode-go/gpt-6-luna   # draft → src/hu (per chapter, refuses reviewed)
 make review                       # interactive: next unreviewed segment
 make scan                         # glossary/consistency report (LLM)
 make epub                         # check + pandoc + epubcheck
@@ -65,12 +65,13 @@ chapter in `$EDITOR`, `q` = quit. `book review --status` lists progress;
 
 ## Model choice
 
-Default drafter: `opencode-go/gpt-5.6-luna`, the model family the OpenCode Go
-subscription exposes here. Bake-off against `opencode-go/gpt-6-luna`. Other
-providers are configured but unusable (OpenAI: no credits; OpenCode Console:
-expired key), verified 2026-10-23. Cost is negligible for a whole book, so
-draft everything before comparing. Hungarian is not covered by most
-leaderboards, so the decision is made by reading, not by benchmarks.
+Default drafter: `opencode-go/gpt-6-luna`, chosen from a bake-off on the
+Preface chapter. Runner-up: `opencode-go/gemini-4-argon-contributor`
+(polished, best institutional-name handling; a few grammar slips).
+`gpt-5.6-luna` is the safe third; `deepseek-v4-pro` is stiff and left alt
+text untranslated. Other providers are configured but unusable (OpenAI: no
+credits; OpenCode Console: valid key, no funds), verified 2026-10-23. Cost is
+negligible for a whole book, so draft everything before comparing.
 
 ## Status
 
@@ -78,6 +79,6 @@ leaderboards, so the decision is made by reading, not by benchmarks.
 - [x] Tools installed (pandoc 3.7, EPUBCheck 4.2.6, JRE 25)
 - [x] Scaffolding, extractor, review/compare/adopt/check tooling
 - [ ] Glossary curated by hand
-- [ ] Model bake-off
+- [x] Model bake-off (default: gpt-6-luna; runner-up: gemini-4-argon-contributor)
 - [ ] Translation + review
 - [ ] Final EPUB validation

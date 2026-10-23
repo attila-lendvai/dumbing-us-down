@@ -2,10 +2,10 @@ SHELL := /bin/bash
 # Only the OpenCode Go subscription provider is usable here right now:
 # the OpenAI account has no credits and the OpenCode Console key is expired.
 # `opencode run -m <id> "Reply OK"` is a quick way to check a provider.
-MODEL ?= opencode-go/gpt-5.6-luna
+MODEL ?= opencode-go/gpt-6-luna
 VERSION ?= p1
-A ?= opencode-go/gpt-5.6-luna
-B ?= opencode-go/gpt-6-luna
+A ?= opencode-go/gpt-6-luna
+B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
 
 .PHONY: extract check status draft compare adopt review scan epub help

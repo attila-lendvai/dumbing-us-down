@@ -1,0 +1,100 @@
+# Fordítás — *Dumbing Us Down* → Hungarian
+
+Translate `english.epub` (John Taylor Gatto, nonfiction) into Hungarian and
+build a validated EPUB 3. Chapters are translated one at a time, reviewed
+paragraph by paragraph, then assembled with pandoc.
+
+**Status:** source extracted (17 chapters, 511 segments); translation and
+review have not started. The glossary is a starter list and the title in
+`meta/meta.yaml` is still English — both need a human decision.
+
+## Requirements
+
+`python3`, `pandoc`, `epubcheck` (needs Java), `make`, `git`, and an
+authenticated `opencode`. Only the **OpenCode Go** provider currently works
+here (`opencode-go/...`); test any model with:
+
+```bash
+opencode run -m opencode-go/gpt-6-luna "Reply with exactly: OK"
+```
+
+## Quick start
+
+```bash
+make status                          # progress table
+make draft CH=06-ch01                # translate one chapter (default model)
+make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=06-ch01
+make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
+make review                          # interactive paragraph review
+make scan                            # glossary/consistency report
+make epub                            # check + pandoc + epubcheck
+```
+
+`make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
+`6`, or full names.
+
+## How it works
+
+- **Chapter = translation unit.** Each call reads the whole chapter, the
+  glossary, the style guide, and the previous chapter for continuity.
+- **Strict 1:1 structure.** One top-level source block (paragraph, heading,
+  list, table, quote) → one Hungarian block of the same kind, same order.
+  `book check` enforces it; the EPUB build refuses to run otherwise.
+- **Segment ids** look like `06:017` (chapter:block) and are derived from the
+  frozen English side, so they never shift when you edit Hungarian text.
+- **Review state is a sidecar** (`state/review.json`), not markers in the
+  book: `reviewed`, `flagged` (with note), or absent (= drafted).
+- **Drafts per model and prompt version** (`drafts/<model>--p1/`). Adoption
+  into `src/hu/` is explicit and refuses chapters with reviewed/flagged
+  segments.
+
+```
+english.epub        source, never modified
+src/en/             extracted chapters — FROZEN, do not edit
+src/hu/             adopted translation; you edit this during review
+drafts/             per-model output (gitignored)
+src/images/         extracted images (gitignored)
+state/review.json   review progress (committed)
+meta/               plan.md, style.md, glossary.md, meta.yaml, prompt
+tools/              book (CLI), draft.sh, scan.sh
+out/book.epub       build output (gitignored)
+```
+
+## Review
+
+`make review` shows the next unreviewed segment with EN above and HU below:
+
+| key | action |
+|---|---|
+| `Enter` / `d` | mark reviewed, next |
+| `f` | flag with a note, next |
+| `s` | skip |
+| `e` | open the chapter in `$EDITOR` |
+| `g <id>` | jump to a segment (`06:017`) |
+| `q` | quit (cursor is saved) |
+
+Non-interactive: `book review --status`, `--done ID`, `--flag ID "note"`,
+`--reset ID`.
+
+## Before translating
+
+1. Curate `meta/glossary.md` — it is binding for the model. Keep the
+   schooling/education distinction.
+2. Set the Hungarian title in `meta/meta.yaml`.
+3. Optionally refine `meta/style.md` (register, typography).
+
+## Troubleshooting
+
+- `state/segments.json missing` → `make reindex`.
+- `book check` fails → paragraph/heading structure drifted; fix the file or
+  delete the draft and re-draft that chapter (`FORCE=1 make draft …`).
+- `make draft` skips a chapter → its draft exists; use `FORCE=1`.
+- Changed the prompt or style guide → `make draft VERSION=p2 …` (do not mix
+  prompt versions in one draft directory).
+- `book build` refuses → a chapter is not adopted, or `book check` fails.
+- **Never** run `make extract` (or `extract --force`) after translating: it
+  rewrites `src/en/` and the segment ids.
+- Publisher ads in the back matter (`15-bm01`–`17-bm03`) are included; ask
+  before dropping them.
+
+Design rationale and agent-oriented notes: `meta/plan.md`, `AGENTS.md`.
