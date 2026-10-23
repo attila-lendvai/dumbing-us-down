@@ -52,7 +52,7 @@ make status                       # progress table
 `compare`, `adopt`, `build`. Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
-- `book review --status | --done ID | --flag ID "note" | --reset ID`
+- `book review --status | --done ID | --flag ID --note "note" | --reset ID`
 - `book compare A B --static` — print everything, no paging
 - `book adopt MODEL --version p2` — adopt a newer prompt version
 
@@ -75,8 +75,9 @@ is the top-tier option used for the foreword draft. Always test a new id with
 3. `make compare A=<id> B=<id> CH=<chapter>`; `n`/`p` to move, `q` to quit.
 4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
    are protected.
-5. `make review` — Enter/d = reviewed, f = flag (note), s = skip, e = $EDITOR,
-   g `ID` = jump, q = quit. Cursor persists between sessions.
+5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f = flag
+   (note), u = undo, s = skip, e = $EDITOR, g = goto id, [ ] = chapter,
+   F = next flagged, q = quit. The cursor persists between sessions.
 6. `make scan`, read `state/scan.md`, then flag/fix what matters.
 7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
 
@@ -134,10 +135,15 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 - Extraction done: 17 chapters, 511 segments, images extracted, metadata
   written. Smoke test: adopting the English files as a fake translation
   produced a clean EPUB (0 errors/warnings); test artifacts were removed.
-- Model access verified: only `opencode-go/*` works (OpenAI: no credits,
-  OpenCode Console: expired key). `03-dedication` was drafted end-to-end with
-  `opencode-go/gpt-6-luna` and `opencode-go/gemini-4-argon-contributor` as a pipeline test;
-  both pass `book check` and are in `drafts/` for `book compare`.
+- Model access verified: OpenCode Console is funded and works for
+  `gpt-6.1-sol`/`gpt-6-sol`/`gpt-6-astra`/`claude-sonnet-5`
+  (`gpt-5.6-sol`, `gemini-3.7-flash` unavailable; OpenAI has no credits).
+- Test drafts in `drafts/`: 03-dedication (gpt-5.6-luna, gpt-6-luna),
+  05-preface (gpt-5.6-luna, gpt-6-luna, gemini-4-argon, deepseek-v4-pro),
+  04-foreword (gpt-6.1-sol — the first real chapter draft). All pass
+  `book check`. The gpt-6.1 draft contained a literal `TODO: Hungarian title`
+  from the glossary; the glossary row was fixed and the prompt now forbids
+  placeholders.
 - `meta/meta.yaml` still has the **English title** — set the Hungarian title.
 - Glossary is a starter list, not curated; the full-book translation has not
   started.

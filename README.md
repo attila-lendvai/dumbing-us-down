@@ -68,13 +68,23 @@ out/book.epub       build output (gitignored)
 | key | action |
 |---|---|
 | `Enter` / `d` | mark reviewed, next |
+| `n` / `→` / `↓` | next without marking |
+| `p` / `←` / `↑` | previous |
+| `s` | skip (same as next) |
 | `f` | flag with a note, next |
-| `s` | skip |
+| `u` | undo this segment's status |
+| `g` | jump to a segment id (`05:003`, `5:3`, or `003` for this chapter) |
 | `e` | open the chapter in `$EDITOR` |
-| `g <id>` | jump to a segment (`06:017`) |
+| `[` / `]` | previous / next chapter |
+| `F` | jump to the next flagged segment |
+| `?` | help |
 | `q` | quit (cursor is saved) |
 
-Non-interactive: `book review --status`, `--done ID`, `--flag ID "note"`,
+Keys act immediately (no Enter needed, arrow keys included); only `f` and `g`
+ask for a line of input. Review progress and the cursor live in
+`state/review.json`.
+
+Non-interactive: `book review --status`, `--done ID`, `--flag ID --note "note"`,
 `--reset ID`.
 
 ## Before translating
