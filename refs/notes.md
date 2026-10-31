@@ -59,6 +59,32 @@ and trailing link lists. Translator credit lives in `meta.json`, not in the
 text. The `I Quit, I Think` import also excludes the translator's own notes
 and the closing attribution paragraph.
 
+## Restructuring an in-book import
+
+`mohari/iskola-ellen` is segmented the way the website segmented it: a deck
+line, block quote markup, and paragraphs split or merged relative to the
+book. `align/11-extra_bonus_chapter.json` maps every source block to the
+import block(s) it comes from, and `tools/restructure.py` applies that map:
+
+```bash
+./tools/restructure.py refs/mohari/iskola-ellen/align/11-extra_bonus_chapter.json
+./tools/restructure.py --check refs/mohari/iskola-ellen/align/11-extra_bonus_chapter.json
+./tools/book check --model ref/mohari --version ext1 11-extra_bonus_chapter
+```
+
+The result is `drafts/ref__mohari--ext1/11-extra_bonus_chapter.md`, a normal
+variant: `compare`, `review` and `adopt` treat it like a model draft. The
+reflow is deterministic and changes no wording — it only strips or adds
+quote markup and joins blocks where the source has one paragraph. Blocks
+0-2 (the bonus-chapter heading, the essay title and the provenance note) have
+no published counterpart and are authored in the map. The map covers every
+import block exactly once, so a missed or duplicated block fails loudly.
+
+Only `drafts/ref__*` is tracked in git (`.gitignore` ignores the rest of
+`drafts/`): the variant is derived from a committed import and a committed
+map, but unlike model output it is not reproducible by rerunning a prompt,
+and it is what `compare`/`review` work against.
+
 ## Adding an import
 
 1. Create `refs/<translator>/<slug>/meta.json` with `origin`, `derive`,

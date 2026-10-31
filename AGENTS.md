@@ -88,7 +88,17 @@ Rule: **every import is committed twice, and nothing is edited in place.**
 Imported translations are **reference material**, not drafts. They live in
 `refs/`, are never picked up by `check`/`adopt`, and do not enter the EPUB.
 When one is restructured to the project's block model it becomes a variant
-under `drafts/ref__<translator>--ext1/` and is then a peer of model drafts.
+under `drafts/ref__<translator>--ext1/` and is then a peer of model drafts:
+
+```bash
+./tools/restructure.py refs/mohari/iskola-ellen/align/11-extra_bonus_chapter.json
+./tools/restructure.py --check refs/mohari/iskola-ellen/align/11-extra_bonus_chapter.json
+./tools/book check --model ref/mohari --version ext1 11-extra_bonus_chapter
+```
+
+The map (`align/<chapter>.json`) is the contract: it names, for every source
+block, the import block(s) it comes from, and it is validated for coverage.
+Only `drafts/ref__*` is tracked; the rest of `drafts/` stays ignored.
 
 ## Translation workflow (one model)
 

@@ -1,5 +1,6 @@
 out/
-drafts/
+drafts/*
+!drafts/ref__*/
 src/images/
 meta/cover.jpg
 state/segments.json

@@ -22,6 +22,12 @@ New Society Publishers, 2017), built from `english.epub` into an EPUB 3.
   into `src/hu/` is explicit and refuses to overwrite reviewed chapters.
 - **Comparison UI is terminal-based**, segment by segment (EN above, models
   side by side).
+- **Published Hungarian translations are imported** (`refs/`), not invented:
+  they are evidence for terminology and a human alternative to the model
+  drafts. Every import keeps its verbatim source plus metadata and hashes;
+  nothing is edited in place. An in-book translation is reflowed onto the
+  block model by an explicit map (`refs/*/*/align/<chapter>.json`) and then
+  becomes an ordinary variant (`drafts/ref__<translator>--ext1/`).
 
 ## Layout
 
@@ -37,6 +43,7 @@ src/en/NN-id.md           extracted English chapters (frozen)
 src/hu/NN-id.md           adopted Hungarian translation (edited during review)
 src/images/               extracted images (shared by en/hu references)
 drafts/<model>--p1/       per-model drafts
+refs/<translator>/<text>/ imported published translations (source + derived)
 state/segments.json       generated segment index (regenerable)
 state/review.json         review status per segment (committed)
 out/book.epub             build output
@@ -62,6 +69,26 @@ Review loop: `book review` shows the next unreviewed segment (EN + HU), keys:
 `Enter`/`d` = reviewed, `f` = flag with a note, `s` = skip, `e` = open the
 chapter in `$EDITOR`, `q` = quit. `book review --status` lists progress;
 `book status` gives per-chapter bars.
+
+## Imported translations
+
+`refs/` holds published Hungarian translations of Gatto's texts. They are
+reference material: `check`/`adopt` never see them, and they do not enter the
+EPUB. `refs/notes.md` documents each import and the provenance rule;
+`refs/TODO.md` tracks the missing English originals.
+
+Only one imported text is also a chapter of this edition: *Against School*
+(Mohari András, 2013) for `11-extra_bonus_chapter`. It is reflowed by
+`tools/restructure.py` with `refs/mohari/iskola-ellen/align/11-extra_bonus_chapter.json`,
+which changes no wording — only quote markup and paragraph boundaries — so the
+result is a legitimate translation variant, not a second translation. The
+three blocks with no published counterpart (bonus-chapter heading, essay
+title, provenance note) are authored in the map.
+
+The other imports are essays that are not in the book (*I Quit, I Think*, the
+1990 Teacher of the Year speech) and the 1991 publisher's foreword. The plan
+is to append them at the end of the book as a marked section, each with its
+own English side, once their English originals are in place.
 
 ## Model choice
 

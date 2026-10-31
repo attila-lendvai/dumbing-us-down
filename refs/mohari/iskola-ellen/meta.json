@@ -57,12 +57,18 @@
     "chapter": "11-extra_bonus_chapter",
     "variant": "mohari",
     "version": "ext1",
-    "restructured": false,
+    "restructured": true,
     "authored_blocks": [
       0,
       1,
       2
-    ]
+    ],
+    "restructure": {
+      "map": "align/11-extra_bonus_chapter.json",
+      "by": "tools/restructure.py",
+      "at": "2026-10-31T15:05:00+01:00",
+      "note": "deterministic reflow: quote markup stripped or added, adjacent blocks joined where the source has one paragraph, three blocks without a published counterpart authored (0-2). Checked with book check and tools/restructure.py --check."
+    }
   },
   "derived": {
     "hu.md": {
