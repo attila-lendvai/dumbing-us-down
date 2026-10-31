@@ -1,0 +1,75 @@
+{
+  "id": "foti/kiadoi-eloszo",
+  "text": "Publisher's foreword to Dumbing Us Down (1991)",
+  "author": "David H. Albert / New Society Publishers",
+  "translator": "Fóti Péter",
+  "publication": "publisher's foreword, 1991-06-13",
+  "imported": "2026-10-31",
+  "origin": {
+    "kind": "web",
+    "fetch": {
+      "kind": "wp-rest",
+      "url": "https://www.demokratikusneveles.hu/blog/gatto-dumbing-kiadoi-eloszo/"
+    },
+    "note": "raw WordPress REST response kept in source/post.json",
+    "files": [
+      {
+        "path": "source/post.json",
+        "sha256": "e49b30ebf375f719ff74da964fe64ff38e2c329e51bfd64ee32a7bb58361275e",
+        "bytes": 6509,
+        "mtime": "2026-10-31T14:50:20+01:00",
+        "role": "raw WordPress REST response"
+      }
+    ],
+    "retrieved": "2026-10-31T14:50:20"
+  },
+  "published_rendering": {
+    "url": "https://www.demokratikusneveles.hu/blog/gatto-dumbing-kiadoi-eloszo/",
+    "published": "2013-06-17"
+  },
+  "derive": {
+    "tool": "wp-html",
+    "source": "source/post.json",
+    "exclude": [
+      "^Fordította:",
+      "^A könyv angol nyelven",
+      "^Ajánlott olvasmányok",
+      "^John Taylor Gatto írásai$",
+      "^Erica Goldson",
+      "^[-*+] \\["
+    ],
+    "note": "trailing publisher/credit/link matter is site content"
+  },
+  "excluded_blocks": [
+    {
+      "what": "translator credit, ordering note and recommended-reading links",
+      "reason": "site matter; attribution recorded here instead"
+    }
+  ],
+  "edition_note": "this is the 1991 first-edition publisher's foreword; the EPUB is the 2017 third edition, whose foreword is by Zachary Slayback. It has no source chapter.",
+  "english_original": {
+    "status": "todo",
+    "note": "the 1991 foreword is not in this EPUB; its English text has to be found (1991/1992 edition) or left as a Hungarian-only text, see refs/TODO.md"
+  },
+  "project": {
+    "kind": "extra",
+    "chapter": null,
+    "variant": "foti",
+    "version": "ext1",
+    "restructured": false,
+    "authored_blocks": []
+  },
+  "derived": {
+    "hu.md": {
+      "from": "e49b30ebf375f719ff74da964fe64ff38e2c329e51bfd64ee32a7bb58361275e",
+      "by": "pandoc -f html -t gfm + 4 excluded block(s)",
+      "at": "2026-10-31T14:51:24",
+      "excluded": [
+        "Fordította: Fóti Péter",
+        "A könyv angol nyelven megrendelhető a kiadótól.",
+        "Ajánlott olvasmányok:",
+        "- [John Taylor Gatto írásai](index.php?option=com_content&view=category&id=35&Itemid=122 \"John Taylor Gatto\")\n- [Erica Goldson évzáró beszéde](index.php?option=com_content&view=article&id=129&catid=13,40,44&Itemid=122 \"Erica Goldson: Itt állok\")"
+      ]
+    }
+  }
+}

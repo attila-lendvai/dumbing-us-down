@@ -1,0 +1,80 @@
+{
+  "id": "mohari/iskola-ellen",
+  "text": "Against School",
+  "author": "John Taylor Gatto",
+  "translator": "Mohari András",
+  "publication": "Harper's Magazine, 2003-09 (prologue to Weapons of Mass Instruction, 2009)",
+  "imported": "2026-10-31",
+  "origin": {
+    "kind": "web",
+    "fetch": {
+      "kind": "wp-rest",
+      "url": "https://www.demokratikusneveles.hu/blog/gatto-iskola-ellen/"
+    },
+    "note": "raw WordPress REST response kept in source/post.json",
+    "files": [
+      {
+        "path": "source/post.json",
+        "sha256": "d26dc4b40abf8ef267523202893027d142600f544b0744727dc238a17acb90ad",
+        "bytes": 34784,
+        "mtime": "2026-10-31T14:50:18+01:00",
+        "role": "raw WordPress REST response"
+      }
+    ],
+    "retrieved": "2026-10-31T14:50:18"
+  },
+  "published_rendering": {
+    "url": "https://www.demokratikusneveles.hu/blog/gatto-iskola-ellen/",
+    "published": "2013-05-22"
+  },
+  "derive": {
+    "tool": "wp-html",
+    "source": "source/post.json",
+    "exclude": [
+      "Arról, hogy hogyan és miért",
+      "^Forrás:",
+      "^Fordította:",
+      "^További ajánlott"
+    ],
+    "note": "the deck line is the site's translation of the essay's Harper's subtitle, which the EPUB edition does not contain; the rest is translator credit and site navigation"
+  },
+  "excluded_blocks": [
+    {
+      "what": "deck line \"Arról, hogy hogyan és miért nyomorítja meg a gyerekeinket a közoktatás\"",
+      "reason": "translated subtitle; the EPUB chapter has no subtitle block"
+    },
+    {
+      "what": "\"Forrás: Against School\"",
+      "reason": "site metadata"
+    },
+    {
+      "what": "\"Fordította: Mohari András\" and the trailing link list",
+      "reason": "translator credit and site navigation; attribution recorded here instead"
+    }
+  ],
+  "project": {
+    "kind": "in-book",
+    "chapter": "11-extra_bonus_chapter",
+    "variant": "mohari",
+    "version": "ext1",
+    "restructured": false,
+    "authored_blocks": [
+      0,
+      1,
+      2
+    ]
+  },
+  "derived": {
+    "hu.md": {
+      "from": "d26dc4b40abf8ef267523202893027d142600f544b0744727dc238a17acb90ad",
+      "by": "pandoc -f html -t gfm + 4 excluded block(s)",
+      "at": "2026-10-31T14:51:24",
+      "excluded": [
+        "## Arról, hogy hogyan és miért nyomorítja meg a gyerekeinket a közoktatás",
+        "Forrás: Against School",
+        "Fordította: Mohari András",
+        "További ajánlott olvasmányok: [John Taylor Gatto írásai](index.php?option=com_content&view=category&id=35&Itemid=122 \"John Taylor Gatto\")"
+      ]
+    }
+  }
+}

@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import urllib.request
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -28,6 +29,7 @@ EN = ROOT / "src" / "en"
 HU = ROOT / "src" / "hu"
 IMAGES = ROOT / "src" / "images"
 DRAFTS = ROOT / "drafts"
+REFS = ROOT / "refs"
 STATE = ROOT / "state"
 META = ROOT / "meta"
 OUT = ROOT / "out"
@@ -226,11 +228,20 @@ def resolve_draft_dir(ref, version="p1"):
     p = Path(ref)
     if p.is_dir():
         return p
-    cand = draft_dir(ref, version)
-    if cand.is_dir():
-        return cand
+    exact = draft_dir(ref, version)
+    if exact.is_dir():
+        return exact
+    cands = sorted(x for x in DRAFTS.glob(f"{sanitize_model(ref)}--*")
+                   if x.is_dir())
+    if len(cands) == 1:
+        warn(f"{ref}: no {exact.name}, using {cands[0].name}")
+        return cands[0]
+    if len(cands) > 1:
+        names = ", ".join(x.name for x in cands)
+        die(f"ambiguous draft for {ref!r}: {names} "
+            f"(pass --version or a directory path)")
     avail = sorted(x.name for x in DRAFTS.glob("*") if x.is_dir())
-    die(f"no draft directory for {ref!r} (looked for {cand}).\n"
+    die(f"no draft directory for {ref!r} (looked for {exact}).\n"
         f"available: {', '.join(avail) or 'none'}")
 
 
@@ -1039,6 +1050,303 @@ def cmd_build(args):
         warn("epubcheck not installed; skipping validation")
 
 
+# ---------------------------------------------------------------- refs
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def mtime_iso(path):
+    return datetime.fromtimestamp(Path(path).stat().st_mtime) \
+        .astimezone().isoformat(timespec="seconds")
+
+
+def ref_dirs():
+    if not REFS.exists():
+        return []
+    return sorted(p for p in REFS.glob("*/*") if (p / "meta.json").exists())
+
+
+def load_ref_meta(d):
+    return json.loads((d / "meta.json").read_text(encoding="utf-8"))
+
+
+def save_ref_meta(d, meta):
+    (d / "meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def select_refs(specs):
+    dirs = ref_dirs()
+    if not specs:
+        if not dirs:
+            die("no imports under refs/ (see refs/notes.md)")
+        return dirs
+    out = []
+    for spec in specs:
+        exact = [d for d in dirs if str(d.relative_to(REFS)) == spec]
+        if not exact:
+            exact = [d for d in dirs if d.name == spec]
+        if not exact:
+            avail = ", ".join(str(d.relative_to(REFS)) for d in dirs) or "none"
+            die(f"unknown ref import: {spec}\navailable: {avail}")
+        if len(exact) > 1:
+            die(f"ambiguous ref import: {spec} (use the full id)")
+        out.append(exact[0])
+    return out
+
+
+def record_file(meta, path, base, role=None):
+    rel = path.relative_to(base)
+    files = meta.setdefault("origin", {}).setdefault("files", [])
+    entry = {"path": str(rel), "sha256": sha256_file(path),
+             "bytes": path.stat().st_size, "mtime": mtime_iso(path)}
+    if role:
+        entry["role"] = role
+    for i, old in enumerate(files):
+        if old.get("path") == entry["path"]:
+            if not role and old.get("role"):
+                entry["role"] = old["role"]
+            files[i] = entry
+            return entry
+    files.append(entry)
+    return entry
+
+
+def wp_rest_url(url):
+    m = re.match(r"^(https?://[^/]+)/(.*?)/?$", url)
+    if not m:
+        die(f"cannot derive a WordPress slug from {url!r}")
+    host, path = m.group(1), m.group(2)
+    slug = path.split("/")[-1]
+    return (f"{host}/wp-json/wp/v2/posts?slug={slug}"
+            "&_fields=id,slug,title,date,content,link")
+
+
+def http_get(url):
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "forditas-book/1.0 (import)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def cmd_refs(args):
+    action = args.action or "list"
+    if action == "import":
+        if len(args.items) < 2:
+            die("usage: book refs import <translator/slug> <file>...")
+        rid, files = args.items[0], args.items[1:]
+        d = REFS / rid
+        (d / "source").mkdir(parents=True, exist_ok=True)
+        if not (d / "meta.json").exists():
+            save_ref_meta(d, {"id": rid, "origin": {"kind": "local"}})
+        meta = load_ref_meta(d)
+        meta.setdefault("origin", {})["kind"] = meta["origin"].get(
+            "kind", "local")
+        for f in files:
+            src = Path(f)
+            if not src.is_file():
+                die(f"no such file: {src}")
+            dst = d / "source" / src.name
+            if dst.exists() and sha256_file(dst) != sha256_file(src):
+                die(f"{dst} exists with different content; "
+                    f"refusing to overwrite an imported source")
+            shutil.copy2(src, dst)
+            entry = record_file(meta, dst, d)
+            print(f"imported {dst.relative_to(ROOT)}  "
+                  f"sha256 {entry['sha256'][:12]}  ({entry['bytes']} bytes)")
+        save_ref_meta(d, meta)
+        return
+
+    dirs = select_refs(args.items)
+    if action == "list":
+        print(f"{'id':38s} {'kind':7s} {'chapter':26s} {'variant':10s} "
+              f"{'state'}")
+        for d in dirs:
+            m = load_ref_meta(d)
+            project = m.get("project", {})
+            derived = m.get("derived") or {}
+            state = []
+            for name, info in sorted(derived.items()):
+                state.append(name)
+            if not state:
+                state.append("no derived text")
+            print(f"{str(d.relative_to(REFS)):38s} "
+                  f"{project.get('kind', '-'):7s} "
+                  f"{project.get('chapter') or '-':26s} "
+                  f"{project.get('variant') or '-':10s} "
+                  f"{', '.join(state)}")
+        return
+
+    if action == "fetch":
+        for d in dirs:
+            m = load_ref_meta(d)
+            origin = m.get("origin", {})
+            fetch = origin.get("fetch") or {}
+            if fetch.get("kind") != "wp-rest":
+                warn(f"{m['id']}: no wp-rest origin, skipping fetch")
+                continue
+            url = fetch.get("url") or fetch.get("page")
+            api = wp_rest_url(url)
+            print(f"{m['id']}: GET {api}")
+            raw = http_get(api)
+            post = json.loads(raw)
+            if not post:
+                die(f"{m['id']}: WordPress returned no post for {url}")
+            (d / "source").mkdir(parents=True, exist_ok=True)
+            out = d / "source" / "post.json"
+            out.write_bytes(raw)
+            entry = record_file(m, out, d,
+                                "raw WordPress REST response")
+            m["origin"]["retrieved"] = now()
+            save_ref_meta(d, m)
+            print(f"  wrote {out.relative_to(ROOT)} ({entry['bytes']} bytes, "
+                  f"sha256 {entry['sha256'][:12]})")
+        return
+
+    if action == "derive":
+        for d in dirs:
+            m = load_ref_meta(d)
+            spec = m.get("derive") or {}
+            tool = spec.get("tool")
+            if not tool:
+                warn(f"{m['id']}: no derive instructions")
+                continue
+            if tool == "odf-pairs":
+                src = d / spec["source"]
+                cmd = [sys.executable, str(ROOT / "tools" / "odf-pairs.py"),
+                       str(src), "--hu", str(d / "hu.md"),
+                       "--en", str(d / "en.md"),
+                       "--pairs", str(spec.get("pairs", 17))]
+                if spec.get("cross_check"):
+                    cmd += ["--cross-check", str(d / spec["cross_check"])]
+                p = subprocess.run(cmd, text=True, capture_output=True)
+                sys.stdout.write(p.stdout)
+                if p.returncode:
+                    sys.stderr.write(p.stderr)
+                    die(f"{m['id']}: odf-pairs failed")
+                derived = m.setdefault("derived", {})
+                for name in ("hu.md", "en.md"):
+                    derived[name] = {"from": sha256_file(src),
+                                     "by": " ".join(cmd[1:]),
+                                     "at": now()}
+            elif tool == "wp-html":
+                raw = (d / spec["source"]).read_bytes()
+                post = json.loads(raw)
+                if isinstance(post, list):
+                    post = post[0]
+                html = post["content"]["rendered"]
+                p = subprocess.run([PANDOC, "-f", "html", "-t", "gfm"],
+                                   input=html, text=True, capture_output=True)
+                if p.returncode:
+                    die(f"{m['id']}: pandoc failed: {p.stderr.strip()}")
+                blocks = html_blocks_to_gfm(p.stdout)
+                keep, dropped = split_excluded(blocks, spec.get("exclude", []))
+                if not keep:
+                    die(f"{m['id']}: every block was excluded")
+                (d / "hu.md").write_text("\n\n".join(keep) + "\n",
+                                         encoding="utf-8")
+                srcfile = d / spec["source"]
+                m.setdefault("derived", {})["hu.md"] = {
+                    "from": sha256_file(srcfile),
+                    "by": f"pandoc -f html -t gfm + {len(dropped)} excluded "
+                          f"block(s)",
+                    "at": now()}
+                m["derived"]["hu.md"]["excluded"] = dropped
+                print(f"{m['id']}: kept {len(keep)} block(s), "
+                      f"excluded {len(dropped)}")
+                for text in dropped:
+                    print(f"  excluded: {text[:90]!r}")
+            else:
+                die(f"{m['id']}: unknown derive tool {tool!r}")
+            save_ref_meta(d, m)
+            print(f"{m['id']}: derived {', '.join(sorted(m['derived']))}")
+        return
+
+    if action == "verify":
+        bad = 0
+        for d in dirs:
+            m = load_ref_meta(d)
+            problems = []
+            files = (m.get("origin") or {}).get("files") or []
+            if not files:
+                problems.append("no source files recorded")
+            for f in files:
+                p = d / f["path"]
+                if not p.is_file():
+                    problems.append(f"missing source {f['path']}")
+                elif sha256_file(p) != f["sha256"]:
+                    problems.append(f"source changed on disk: {f['path']}")
+            derived = m.get("derived") or {}
+            for name, info in derived.items():
+                p = d / name
+                if not p.is_file():
+                    problems.append(f"missing derived {name}")
+                    continue
+                if files and info.get("from") not in {f["sha256"] for f in files}:
+                    problems.append(
+                        f"{name} was derived from a source no longer recorded")
+            if derived.get("hu.md") and derived.get("en.md"):
+                hu = text_blocks(d / "hu.md")
+                en = text_blocks(d / "en.md")
+                if len(hu) != len(en):
+                    problems.append(f"hu/en block count {len(hu)}/{len(en)}")
+            if problems:
+                bad += 1
+                print(f"FAIL {m['id']}")
+                for p in problems:
+                    print(f"  - {p}")
+            else:
+                print(f"ok   {m['id']}")
+        if bad:
+            die(f"{bad} import(s) failed verification")
+        return
+
+    die(f"unknown refs action: {action}")
+
+
+def html_blocks_to_gfm(text):
+    """Normalise pandoc GFM output: one paragraph per block, no soft breaks."""
+    text = re.sub(r"<[^>]+>", "", text)
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
+    out = []
+    for b in blocks:
+        if re.match(r"^(-|\*|\+|>|\d+\.)\s", b):
+            # join wrapped list/quote continuation lines into their item
+            lines = []
+            for ln in b.splitlines():
+                if lines and not re.match(r"^\s*(-|\*|\+|>|\d+\.)\s", ln):
+                    lines[-1] += " " + ln.strip()
+                else:
+                    lines.append(ln.strip())
+            out.append("\n".join(lines))
+        elif re.match(r"^(#|```|\|)", b):
+            out.append(b)
+        else:
+            out.append(re.sub(r"\s+", " ", b))
+    return out
+
+
+def split_excluded(blocks, patterns):
+    keep, dropped = [], []
+    regexes = [re.compile(p, re.I) for p in patterns]
+    for b in blocks:
+        if any(r.search(b) for r in regexes):
+            dropped.append(b)
+        else:
+            keep.append(b)
+    return keep, dropped
+
+
+def text_blocks(path):
+    txt = Path(path).read_text(encoding="utf-8")
+    return [b for b in re.split(r"\n\s*\n", txt) if b.strip()]
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1092,6 +1400,12 @@ def main():
 
     p = sub.add_parser("build")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("refs", help="imported translations under refs/")
+    p.add_argument("action", nargs="?", default="list",
+                   choices=["list", "import", "fetch", "derive", "verify"])
+    p.add_argument("items", nargs="*", metavar="ID|FILE")
+    p.set_defaults(func=cmd_refs)
 
     args = ap.parse_args()
     args.func(args)

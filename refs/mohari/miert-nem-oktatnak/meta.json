@@ -1,0 +1,75 @@
+{
+  "id": "mohari/miert-nem-oktatnak",
+  "text": "Why Schools Don't Educate (New York City Teacher of the Year acceptance speech, 1990-01-31)",
+  "author": "John Taylor Gatto",
+  "translator": "Mohari András",
+  "publication": "acceptance speech, 1990-01-31",
+  "imported": "2026-10-31",
+  "origin": {
+    "kind": "web",
+    "fetch": {
+      "kind": "wp-rest",
+      "url": "https://www.demokratikusneveles.hu/blog/gatto-miert-nem-oktatnak/"
+    },
+    "note": "raw WordPress REST response kept in source/post.json",
+    "files": [
+      {
+        "path": "source/post.json",
+        "sha256": "80e7407834e3baa3938bf87b189b775bd61ea38cbd9f92b8b562cb2ebaa89af4",
+        "bytes": 37190,
+        "mtime": "2026-10-31T14:50:19+01:00",
+        "role": "raw WordPress REST response"
+      }
+    ],
+    "retrieved": "2026-10-31T14:50:19"
+  },
+  "published_rendering": {
+    "url": "https://www.demokratikusneveles.hu/blog/gatto-miert-nem-oktatnak/",
+    "published": "2013-04-30"
+  },
+  "derive": {
+    "tool": "wp-html",
+    "source": "source/post.json",
+    "exclude": [
+      "^/a beszéd",
+      "^Fordította:",
+      "^További cikkek",
+      "^Egy tanulságos történet$"
+    ],
+    "note": "leading speech-date line, translator credit and the trailing link list are site matter"
+  },
+  "excluded_blocks": [
+    {
+      "what": "/a beszéd 1990. január 31-én hangzott el…/",
+      "reason": "editorial note about the occasion"
+    },
+    {
+      "what": "\"Fordította: Mohari András\" and the trailing \"További cikkek Gattotól\" links",
+      "reason": "translator credit and site navigation"
+    }
+  ],
+  "english_original": {
+    "status": "todo",
+    "note": "not in this EPUB (the 1990 speech is not a chapter of Dumbing Us Down); its English text still has to be located online, see refs/TODO.md"
+  },
+  "project": {
+    "kind": "extra",
+    "chapter": null,
+    "variant": "mohari",
+    "version": "ext1",
+    "restructured": false,
+    "authored_blocks": []
+  },
+  "derived": {
+    "hu.md": {
+      "from": "80e7407834e3baa3938bf87b189b775bd61ea38cbd9f92b8b562cb2ebaa89af4",
+      "by": "pandoc -f html -t gfm + 3 excluded block(s)",
+      "at": "2026-10-31T14:51:24",
+      "excluded": [
+        "/a beszéd 1990. január 31-én hangzott el, amikor a szerző átvette New York városának Év Tanára díját. /",
+        "Fordította: Mohari András",
+        "További cikkek Gattotól: [Egy tanulságos történet](index.php?option=com_content&view=article&id=93&catid=35&Itemid=122 \"J. T. Gatto: Egy tanulságos történet\")"
+      ]
+    }
+  }
+}

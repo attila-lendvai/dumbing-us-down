@@ -46,6 +46,8 @@ make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # check + pandoc + epubcheck (must be clean)
 make status                       # progress table
+make refs                         # list imported published translations
+make refs-check                   # verify import hashes and provenance
 ```
 
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
@@ -65,6 +67,28 @@ funded and works for `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-astra`, `gpt-6-luna`,
 OpenCode Go remains the default provider (`gpt-6-luna`); `opencode/gpt-6.1-sol`
 is the top-tier option used for the foreword draft. Always test a new id with
 `opencode run -m <id> "Reply OK"` before wiring it into the Makefile.
+
+## Imports and provenance
+
+Rule: **every import is committed twice, and nothing is edited in place.**
+
+- The verbatim original lives under `refs/<translator>/<slug>/source/` and is
+  committed before any processing.
+- The derived text (`hu.md`, `en.md`) is produced by a recorded command, never
+  by editing the original. Its `derived_from` is the `sha256` of the source it
+  came from; `derived_by` is the command line.
+- `meta.json` carries origin (URL or path), author, translator, publication and
+  retrieval dates, original file mtimes, and sizes/hashes of every source
+  file. Web imports keep the raw response (`source/post.json`), not just the
+  extracted text.
+- Unresolved questions and missing English originals go to `refs/TODO.md` —
+  never guessed. `book refs verify` re-checks hashes, `derived_from`, and the
+  hu/en pair count; `make refs-check` is the gate.
+
+Imported translations are **reference material**, not drafts. They live in
+`refs/`, are never picked up by `check`/`adopt`, and do not enter the EPUB.
+When one is restructured to the project's block model it becomes a variant
+under `drafts/ref__<translator>--ext1/` and is then a peer of model drafts.
 
 ## Translation workflow (one model)
 
@@ -89,6 +113,12 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 
 ## Design/tool notes
 
+- **Imported translations** (`refs/`) are stored per translator and text, with
+  the verbatim source and a sha256 in `meta.json`. Current imports:
+  `mohari/iskola-ellen` (Against School — the in-book translation),
+  `lendvai/felmondok-azt-hiszem` (I Quit, I Think, bilingual source),
+  `mohari/miert-nem-oktatnak` (1990 speech), `foti/kiadoi-eloszo` (1991
+  publisher's foreword). See `refs/notes.md`; open tasks in `refs/TODO.md`.
 - **Translation unit = chapter**, not paragraph: the model reads the whole
   chapter plus `meta/style.md`, `meta/glossary.md`, optional
   `meta/summaries.md`, and the previous chapter (adopted version preferred
@@ -147,6 +177,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   placeholders.
 - `meta/meta.yaml` still has the **English title** — set the Hungarian title.
 - Glossary is a starter list, not curated; the full-book translation has not
-  started.
+  started. Terms and the book title now also come from the imported published
+  translations (`refs/`), attributed in `meta/glossary.md`.
 - Next: curate glossary → `make draft` for both models → `make compare` →
   adopt → review → scan → build.

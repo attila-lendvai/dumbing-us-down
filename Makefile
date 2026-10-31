@@ -8,7 +8,7 @@ A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
 
-.PHONY: extract check status draft compare adopt review scan epub help
+.PHONY: extract check status draft compare adopt review scan epub refs refs-check help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -20,6 +20,8 @@ help:
 	@echo "make scan                 consistency report -> state/scan.md"
 	@echo "make epub                 check + build + epubcheck"
 	@echo "make status               progress table"
+	@echo "make refs                 list imported translations (refs/)"
+	@echo "make refs-check           verify import provenance and hashes"
 
 extract:
 	./tools/book extract english.epub
@@ -50,3 +52,9 @@ scan:
 
 epub:
 	./tools/book build
+
+refs:
+	./tools/book refs
+
+refs-check:
+	./tools/book refs verify

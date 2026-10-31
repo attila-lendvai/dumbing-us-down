@@ -1,0 +1,84 @@
+{
+  "id": "lendvai/felmondok-azt-hiszem",
+  "text": "I Quit, I Think",
+  "author": "John Taylor Gatto",
+  "translator": "Lendvai Attila",
+  "publication": "The Wall Street Journal, 1991-07-25",
+  "imported": "2026-10-31",
+  "origin": {
+    "kind": "local",
+    "note": "the translator's bilingual working copy (Hungarian paragraphs alternating with the English source), copied verbatim from /tmp with mtimes preserved",
+    "files": [
+      {
+        "path": "source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).fodt",
+        "sha256": "a7ebc8aaf2b700d2eb9f7890c36df6bc2089dfeef9927eeffdb396b0a8df9a83",
+        "bytes": 58334,
+        "mtime": "2026-10-31T14:45:33+01:00",
+        "role": "source document: LibreOffice flat ODF, Hungarian and English paragraphs alternating, English highlighted, italics as character styles"
+      },
+      {
+        "path": "source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).md",
+        "sha256": "6a390ace5249e604250ccc30031c9378cafe8dcd6ae63a1c3a5a4dffa2233833",
+        "bytes": 10225,
+        "mtime": "2026-10-31T11:06:54+01:00",
+        "role": "the translator's markdown rendering, kept in sync with the .fodt; used as the cross-check of the English side"
+      }
+    ]
+  },
+  "published_rendering": {
+    "url": "https://medium.com/@attila.lendvai/felmondok-azt-hiszem-i-quit-i-think-121096b0cccc",
+    "published": "2016-04-28",
+    "note": "not the source of record: the rendered version differs in a few sentences and drops one clause"
+  },
+  "derive": {
+    "tool": "odf-pairs",
+    "source": "source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).fodt",
+    "pairs": 17,
+    "cross_check": "source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).md",
+    "note": "the .fodt is the editable source; the .md is its synced markdown rendering and serves as the cross-check of the English side"
+  },
+  "excluded_blocks": [
+    {
+      "what": "editor's note at the head of the .fodt (\"A végleges verziót publikáltam a medium.com-on.\")",
+      "reason": "working note, not part of the essay"
+    },
+    {
+      "what": "title and translator's note at the head of the .md",
+      "reason": "front matter, authored at chapter level later"
+    },
+    {
+      "what": "closing attribution paragraph (Wall Street Journal, 25 July 1991)",
+      "reason": "editorial note, not part of the essay"
+    }
+  ],
+  "conflict_resolutions": [
+    {
+      "sources": [
+        ".fodt",
+        ".md"
+      ],
+      "resolution": "the .fodt reading won and the .md was updated to match: \"embereket arra idomítani\" and \"győzködni őket arról, hogy\"",
+      "status": "resolved 2026-10-31 by the translator"
+    }
+  ],
+  "project": {
+    "kind": "extra",
+    "chapter": null,
+    "variant": "lendvai",
+    "version": "ext1",
+    "restructured": false,
+    "authored_blocks": []
+  },
+  "derived": {
+    "hu.md": {
+      "from": "a7ebc8aaf2b700d2eb9f7890c36df6bc2089dfeef9927eeffdb396b0a8df9a83",
+      "by": "/home/alendvai/forditas/tools/odf-pairs.py /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).fodt --hu /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/hu.md --en /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/en.md --pairs 17 --cross-check /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).md",
+      "at": "2026-10-31T14:50:14"
+    },
+    "en.md": {
+      "from": "a7ebc8aaf2b700d2eb9f7890c36df6bc2089dfeef9927eeffdb396b0a8df9a83",
+      "by": "/home/alendvai/forditas/tools/odf-pairs.py /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).fodt --hu /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/hu.md --en /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/en.md --pairs 17 --cross-check /home/alendvai/forditas/refs/lendvai/felmondok-azt-hiszem/source/Felmondok, azt hiszem (I quit, I think – John Taylor Gatto).md",
+      "at": "2026-10-31T14:50:14"
+    }
+  }
+}

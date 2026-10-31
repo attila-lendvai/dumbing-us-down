@@ -34,6 +34,23 @@ make epub                            # check + pandoc + epubcheck
 `make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
 `6`, or full names.
 
+## Imported translations
+
+Published Hungarian translations of Gatto's essays are imported under
+`refs/<translator>/<slug>/`: the verbatim original in `source/`, the derived
+text in `hu.md`/`en.md`, and a `meta.json` with origin, translator, dates and
+`sha256` hashes. They are reference material, never adopted automatically.
+
+```bash
+make refs                            # what is imported, and in what state
+make refs-check                      # verify hashes and derived_from
+./tools/book refs derive <id>        # rebuild the derived text from the source
+```
+
+`refs/notes.md` documents the imports and the provenance rule;
+`refs/TODO.md` lists the open human tasks (notably the missing English
+originals).
+
 ## How it works
 
 - **Chapter = translation unit.** Each call reads the whole chapter, the
@@ -54,6 +71,7 @@ english.epub        source, never modified
 src/en/             extracted chapters — FROZEN, do not edit
 src/hu/             adopted translation; you edit this during review
 drafts/             per-model output (gitignored)
+refs/               imported published translations (source + derived text)
 src/images/         extracted images (gitignored)
 state/review.json   review progress (committed)
 meta/               plan.md, style.md, glossary.md, meta.yaml, prompt
