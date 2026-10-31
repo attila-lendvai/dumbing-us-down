@@ -35,6 +35,7 @@ Curate this by hand before the bake-off; the translator treats `final` and
 | community | közösség | proposed | |
 | family | család | proposed | |
 | John Taylor Gatto | John Taylor Gatto | keep | |
+| Weapons of Mass Instruction | *Weapons of Mass Instruction* | keep | book title; keep the English original (the 2013 translation does). "Tömegpusztító oktatás" is a mistranslation: mass instruction, not mass destruction |
 | Zachary Slayback | Zachary Slayback | keep | |
 | New Society Publishers | New Society Publishers | keep | |
 | Dumbing Us Down | *Elbutításunk: a kötelező oktatás rejtett tanterve* | final | title used by the 2013 Hungarian translation (Fóti Péter, publisher's foreword); also set in `meta/meta.yaml` |
