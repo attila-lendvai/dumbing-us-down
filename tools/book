@@ -1347,6 +1347,370 @@ def text_blocks(path):
     return [b for b in re.split(r"\n\s*\n", txt) if b.strip()]
 
 
+# ---------------------------------------------------------------- terms
+
+GLOSSARY = META / "glossary.md"
+
+STOPWORDS = set("""
+a an the and or but if then than that this these those there here
+of in on at to from by for with without into onto over under about
+as is are was were be been being am do does did done have has had
+i you he she it we they me him her us them my your his its our their
+not no nor so such very too also just only even still yet already
+what which who whom whose when where why how all any both each few
+more most other some many much one two three four five first second
+last next own same can could may might must shall should will would
+up down out off again further once s t don now
+between ago else something someone somebody anything anyone
+percent hundred thousand million billion little big long short
+better best worse worst enough less least
+""".split())
+
+COMMON = set("""
+school schools teacher teachers student students child children kid kids
+people person parent parents year years time times way ways thing things
+make makes made get gets got take takes took say says said see sees saw
+know knows knew think thinks thought come comes came go goes went
+need needs needed work works worked want wants wanted try tries tried
+because like well after before again around another much many more most
+good new old same such own other others every each either neither
+life lives human humans society social world today now still yet
+don’t didn’t isn’t aren’t wasn’t weren’t can’t won’t couldn’t wouldn’t
+it’s that’s i’m you’re we’re they’re there’s let’s i’ve we’ve you’ve
+i’ll we’ll you’ll he’s she’s
+""".split())
+
+
+def load_glossary():
+    rows = []
+    for line in GLOSSARY.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        parts = [p.strip() for p in line.strip().strip("|").split("|")]
+        if len(parts) < 4 or parts[0] == "English" or set(parts[0]) <= {"-"}:
+            continue
+        rows.append({"en": parts[0], "hu": parts[1], "status": parts[2],
+                     "notes": parts[3]})
+    return rows
+
+
+def en_variants(en):
+    s = re.sub(r"\([^)]*\)", "", en)
+    variants = [v.strip().strip(".,") for v in s.split("/") if v.strip()]
+    # "grade / grades": the singular already matches the plural by prefix
+    out = []
+    for v in sorted(variants, key=len):
+        if any(v == o + "s" or v == o + "es" for o in out):
+            continue
+        out.append(v)
+    return out
+
+
+def hu_primary(hu):
+    s = re.sub(r"\([^)]*\)", "", hu).replace("*", "")
+    s = s.split("/")[0]
+    return s.strip().strip(".,;:")
+
+
+def norm_phrase(p):
+    return re.sub(r"\s+", " ", p.lower()).strip()
+
+
+def covered(phrase, glossary_phrases):
+    words = norm_phrase(phrase).split()
+    for variant in glossary_phrases:
+        vw = variant.split()
+        if len(vw) != len(words):
+            continue
+        if all(a == b or a == b + "s" or b == a + "s"
+               for a, b in zip(words, vw)):
+            return True
+    return False
+
+
+def count_term(text, term):
+    """Occurrences of term, allowing Hungarian suffixes on the last word."""
+    pat = r"\b" + re.escape(term)
+    return len(re.findall(pat, text, re.I))
+
+
+def chapter_ngrams(text, max_n=3):
+    """Term-like n-grams with mid-sentence capitalisation statistics."""
+    stats = {}
+    for sent in re.split(r"(?<=[.!?])\s+", text):
+        words = re.findall(r"[A-Za-z][A-Za-z'’-]*", sent)
+        for n in range(1, max_n + 1):
+            for a in range(len(words) - n + 1):
+                run = words[a:a + n]
+                if any(w.lower() in STOPWORDS or w.lower() in COMMON
+                       or "http" in w.lower() or "www" in w.lower()
+                       or len(w) < 3 for w in run):
+                    continue
+                phrase = " ".join(w.lower() for w in run)
+                st = stats.setdefault(phrase, {"n": 0, "mids": 0, "caps": 0,
+                                               "caps_all": 0})
+                st["n"] += 1
+                if run[0][0].isupper():
+                    st["caps_all"] += 1
+                if a > 0:
+                    st["mids"] += 1
+                    if run[0][0].isupper():
+                        st["caps"] += 1
+    return stats
+
+
+def glossary_keys(rows):
+    keys = set()
+    for r in rows:
+        for v in en_variants(r["en"]):
+            keys.add(norm_phrase(v))
+    return keys
+
+
+def key_present(phrase, keys):
+    words = norm_phrase(phrase).split()
+    for k in keys:
+        kw = k.split()
+        if len(kw) != len(words):
+            continue
+        if all(a == b or a == b + "s" or b == a + "s"
+               for a, b in zip(words, kw)):
+            return True
+    return False
+
+
+def append_glossary(new_rows):
+    p = GLOSSARY
+    lines = p.read_text(encoding="utf-8").splitlines()
+    idx = [i for i, l in enumerate(lines) if l.startswith("|")]
+    if not idx:
+        die("glossary has no table to append to")
+    last = idx[-1]
+    out = []
+    for en, hu, note in new_rows:
+        out.append(f"| {en} | {hu} | open | {note.replace('|', '/')} |")
+    lines[last + 1:last + 1] = out
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def cmd_terms_coverage(args):
+    segdata = load_segments()
+    chapters = resolve_chapters(segdata, args.chapters)
+    rows = load_glossary()
+    glossary_phrases = {norm_phrase(v) for r in rows for v in en_variants(r["en"])}
+    totals, by_chapter, stats = {}, {}, {}
+    for name in chapters:
+        text = (EN / f"{name}.md").read_text(encoding="utf-8")
+        for phrase, st in chapter_ngrams(text).items():
+            if len(phrase.split()) < args.min_n:
+                continue
+            if covered(phrase, glossary_phrases):
+                continue
+            totals[phrase] = totals.get(phrase, 0) + st["n"]
+            agg = stats.setdefault(phrase, {"mids": 0, "caps": 0, "caps_all": 0})
+            agg["mids"] += st["mids"]
+            agg["caps"] += st["caps"]
+            agg["caps_all"] += st.get("caps_all", 0)
+            by_chapter.setdefault(phrase, {})[name] = st["n"]
+    ranked = sorted(totals.items(), key=lambda kv: (-kv[1], -len(kv[0]), kv[0]))
+    emitted = []
+    shown = 0
+    keys = glossary_keys(rows)
+    added = []
+    print(f"{len(chapters)} chapter(s), {len(rows)} glossary row(s); "
+          f"candidates occurring >= {args.min_count} times")
+    print(f"{'candidate':42s} {'n':>5s}  chapters")
+    for phrase, n in ranked:
+        if n < args.min_count or shown >= args.top:
+            continue
+        st = stats[phrase]
+        if n >= 2 and st["caps_all"] == n:
+            continue  # always capitalised: a name, not a term
+        if any(phrase in longer and totals[longer] >= n * 0.9
+               for longer in emitted):
+            continue
+        where = ", ".join(f"{c}:{k}" for c, k in
+                          sorted(by_chapter[phrase].items(),
+                                 key=lambda kv: -kv[1])[:4])
+        print(f"{phrase:42s} {n:5d}  {where}")
+        if args.append and not key_present(phrase, keys):
+            added.append((phrase, "", f"seen {n}x ({where}); added by "
+                                      f"book terms coverage"))
+        emitted.append(phrase)
+        shown += 1
+    if args.append:
+        append_glossary(added)
+        print(f"\nappended {len(added)} candidate(s) as open "
+              f"(candidates already in the glossary are skipped)")
+
+
+def parse_sidecar_line(line):
+    m = re.match(r"^\s*(.+?)\s*(?:→|->)\s*(.+?)\s*(?:—|--)\s*(.*)$", line)
+    if m:
+        en, hu, ctx = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
+    else:
+        m = re.match(r"^\s*(.+?)\s*(?:→|->)\s*(.+?)\s*$", line)
+        if not m:
+            return None
+        en, hu, ctx = m.group(1).strip(), m.group(2).strip(), ""
+    if not en or not hu:
+        return None
+    return en, hu, ctx
+
+
+def cmd_terms_sidecars(args):
+    found = {}
+    files = sorted(DRAFTS.glob("*/*.md.glossary"))
+    for f in files:
+        model = f.parent.name
+        for line in f.read_text(encoding="utf-8").splitlines():
+            parsed = parse_sidecar_line(line)
+            if not parsed:
+                continue
+            en, hu, ctx = parsed
+            rec = found.setdefault((en.lower(), hu), {"en": en, "hu": hu,
+                                                      "ctx": set(), "files": set()})
+            rec["files"].add(model)
+            if ctx:
+                rec["ctx"].add(ctx)
+    if not found:
+        print("no candidate sidecars under drafts/")
+        return
+    items = sorted(found.values(), key=lambda r: (-len(r["files"]), r["en"]))
+    print(f"{len(items)} candidate(s) from {len(files)} sidecar file(s)")
+    print(f"{'EN':38s} {'HU':38s} drafts")
+    for r in items:
+        ctx = next(iter(sorted(r["ctx"])), "")[:60]
+        print(f"{r['en']:38s} {r['hu']:38s} {len(r['files'])}")
+        if ctx:
+            print(f"    context: {ctx}")
+    if args.append:
+        rows = load_glossary()
+        keys = glossary_keys(rows)
+        new = []
+        for r in items:
+            if key_present(r["en"], keys):
+                continue
+            ctx = next(iter(sorted(r["ctx"])), "")[:80]
+            new.append((r["en"], "",
+                        f"suggestion: {r['hu']} ({len(r['files'])} draft(s): "
+                        f"{', '.join(sorted(r['files']))}); {ctx}; added by "
+                        f"book terms sidecars"))
+        append_glossary(new)
+        print(f"\nappended {len(new)} candidate(s) as open")
+    if args.write:
+        out = ["# Glossary candidates from draft sidecars", ""]
+        out.append("| English | Hungarian | drafts | context |")
+        out.append("|---|---|---|---|")
+        for r in items:
+            ctx = "; ".join(sorted(r["ctx"]))[:160]
+            out.append(f"| {r['en']} | {r['hu']} | {len(r['files'])} | {ctx} |")
+        Path(args.write).write_text("\n".join(out) + "\n", encoding="utf-8")
+        print(f"wrote {args.write}")
+
+
+def variant_texts(args, chapters):
+    """[(label, {chapter: text})] for the requested drafts and refs."""
+    out = []
+    if args.model:
+        d = resolve_draft_dir(args.model, args.version)
+        texts = {}
+        for name in chapters:
+            p = d / f"{name}.md"
+            if p.exists():
+                texts[name] = p.read_text(encoding="utf-8")
+        if texts:
+            out.append((args.model, texts))
+        else:
+            warn(f"{args.model}: no requested chapter in {d.name}")
+    for spec in args.ref or []:
+        d = select_refs([spec])[0]
+        meta = load_ref_meta(d)
+        chapter = (meta.get("project") or {}).get("chapter")
+        if not chapter or chapter not in chapters:
+            warn(f"{meta['id']}: no chapter among {chapters}, skipping")
+            continue
+        project = meta.get("project") or {}
+        if project.get("restructured"):
+            vdir = draft_dir("ref/" + project["variant"],
+                             project.get("version", "ext1"))
+            p = vdir / f"{chapter}.md"
+        else:
+            p = d / "hu.md"
+        if p.exists():
+            out.append((meta["id"], {chapter: p.read_text(encoding="utf-8")}))
+        else:
+            warn(f"{meta['id']}: no text for {chapter} ({p}), skipping")
+    if not out:
+        die("no variants: pass --model/--version and/or --ref")
+    return out
+
+
+def cmd_terms_check(args):
+    segdata = load_segments()
+    chapters = resolve_chapters(segdata, args.chapters or segdata["chapters"])
+    variants = variant_texts(args, chapters)
+    rows = load_glossary()
+    sources = {n: (EN / f"{n}.md").read_text(encoding="utf-8") for n in chapters}
+
+    print(f"chapters: {', '.join(chapters)}")
+    print(f"variants: {', '.join(label for label, _ in variants)}")
+    print(f"\n{'term':34s} {'en':>4s} " +
+          " ".join(f"{label[:16]:>16s}" for label, _ in variants) + "  flags")
+    flagged = 0
+    for row in rows:
+        if row["status"] == "keep" or not row["hu"]:
+            continue
+        variants_en = en_variants(row["en"])
+        en_count = 0
+        for t in variants_en:
+            for text in sources.values():
+                en_count += count_term(text, t)
+        if en_count == 0:
+            continue
+        hu = hu_primary(row["hu"])
+        counts = []
+        for label, texts in variants:
+            n = sum(count_term(t, hu) for t in texts.values())
+            counts.append(n)
+        flags = []
+        if en_count >= 3 and any(c == 0 for c in counts):
+            flags.append("missing")
+        if len(set(counts)) > 1 and max(counts) > 0:
+            lo, hi = min(counts), max(counts)
+            if hi >= 3 and lo * 2 < hi:
+                flags.append("diverge")
+        mark = "!" if flags else " "
+        if flags:
+            flagged += 1
+        print(f"{mark}{row['en'][:33]:33s} {en_count:4d} " +
+              " ".join(f"{c:16d}" for c in counts) +
+              (f"  {', '.join(flags)}" if flags else ""))
+    print(f"\n{flagged} row(s) flagged of {len(rows)}; "
+          f"{sum(1 for r in rows if r['status'] == 'final')} final")
+    avoid = []
+    for row in rows:
+        m = re.search(r"avoid:\s*([^|;]+)", row["notes"], re.I)
+        if m:
+            avoid.extend(x.strip() for x in m.group(1).split(",") if x.strip())
+    if avoid:
+        print("\nforbidden renderings:")
+        for label, texts in variants:
+            hits = [(ch, a) for ch, text in texts.items() for a in avoid
+                    if a and a.lower() in text.lower()]
+            print(f"  {label}: {hits or 'none'}")
+
+
+def cmd_terms(args):
+    if args.action == "coverage":
+        return cmd_terms_coverage(args)
+    if args.action == "sidecars":
+        return cmd_terms_sidecars(args)
+    if args.action == "check":
+        return cmd_terms_check(args)
+    die(f"unknown terms action: {args.action}")
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1400,6 +1764,20 @@ def main():
 
     p = sub.add_parser("build")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("terms", help="glossary coverage and consistency")
+    p.add_argument("action", choices=["coverage", "sidecars", "check"])
+    p.add_argument("chapters", nargs="*")
+    p.add_argument("--model")
+    p.add_argument("--version", default="p1")
+    p.add_argument("--ref", action="append", default=[])
+    p.add_argument("--min-count", type=int, default=3)
+    p.add_argument("--min-n", type=int, default=2, help="minimum words (default 2)")
+    p.add_argument("--top", type=int, default=40)
+    p.add_argument("--write", metavar="PATH")
+    p.add_argument("--append", action="store_true",
+                   help="append unseen candidates to the glossary as open rows")
+    p.set_defaults(func=cmd_terms)
 
     p = sub.add_parser("refs", help="imported translations under refs/")
     p.add_argument("action", nargs="?", default="list",
