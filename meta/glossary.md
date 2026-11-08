@@ -35,10 +35,10 @@ Curate this by hand before the bake-off; the translator treats `final` and
 | community | közösség | proposed | |
 | family | család | proposed | |
 | John Taylor Gatto | John Taylor Gatto | keep | |
-| Weapons of Mass Instruction | *Weapons of Mass Instruction* | keep | book title; keep the English original (the 2013 translation does). "Tömegpusztító oktatás" is a mistranslation: mass instruction, not mass destruction |
+| Weapons of Mass Instruction | *A tömegoktatás fegyverei* (*Weapons of Mass Instruction*) | proposed | title keeps the mass-destruction pun (tömegpusztítás/tömegoktatás). No official Hungarian edition (moly.hu, 2026-11-08), so no publisher footnote. "Tömegpusztító oktatás" is a mistranslation |
 | Zachary Slayback | Zachary Slayback | keep | |
 | New Society Publishers | New Society Publishers | keep | |
-| Dumbing Us Down | *Elbutításunk: a kötelező oktatás rejtett tanterve* | final | title used by the 2013 Hungarian translation (Fóti Péter, publisher's foreword); also set in `meta/meta.yaml` |
+| Dumbing Us Down | *Elbutításunk: a kötelező oktatás rejtett tanterve* | final | title used by the 2013 Hungarian translation (Fóti Péter, publisher's foreword); also set in `meta/meta.yaml`. In running text: *Elbutításunk* (*Dumbing Us Down*). No official Hungarian edition exists (moly.hu lists only the English 1991/2002 editions, checked 2026-11-08) |
 | dumbing us down | elbutításunk | proposed | verb phrase behind the title; attributed to the 2013 translation |
 | public education | közoktatás | proposed | "a kötelező közoktatás célja" (Mohari András, Against School) |
 | compulsory public education | kötelező közoktatás | proposed | Mohari András; distinct from "kötelező iskoláztatás" (the process) |

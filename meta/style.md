@@ -38,11 +38,34 @@ textbook prose.
   comma (`3,5`); ranges with en dash (`1992–2017`).
 - Dates: `2017. április 3.`; decades `1990-es évek`.
 - Percent: `15%` (no space). Currency and units keep a non-breaking space.
-- Book/film titles in italics; on first mention give the Hungarian title and
-  the original in parentheses if it is a well-known work, otherwise keep the
-  original title in italics.
+- Book/film titles in italics. See "Publication titles" below for the title
+  and original-title rules.
 - Abbreviations: expand on first use (`USA` → `Egyesült Államok (USA)`).
 - Do not break URLs, ISBNs, e-mail addresses, or code.
+
+## Publication titles
+
+- Translate the title of a published work (book, essay, article, film) into
+  Hungarian. After its first mention in the chapter, give the original title
+  in parentheses: *A tömegoktatás fegyverei* (*Weapons of Mass Instruction*).
+  Keep the original in italics inside the parentheses.
+- Before translating a title, look for an official Hungarian edition. If one
+  exists, use its published title exactly, still give the original in
+  parentheses, and add a footnote naming the publisher (and year):
+  `… *Elbutításunk* (*Dumbing Us Down*)[^ch11-1]` with
+  `[^ch11-1]: New Society Publishers, 2017.`
+  Check `moly.hu`, `libri.hu` and the national library catalogue; record the
+  result in `meta/glossary.md` when the work recurs.
+- Footnote labels must be unique across the whole book, because pandoc merges
+  the chapters into one document: use `[^ch11-1]`, never `[^1]`. Duplicate
+  labels fail EPUB validation.
+- A publisher footnote is the only permitted addition to the text; it is
+  bibliographic data, not a translator's note.
+- If no official edition exists, do not invent a publisher note: keep the
+  source's own parenthetical publisher/year as written.
+- Periodicals (`Harper’s`, `The Wall Street Journal`) and institutions keep
+  their original names; no footnote unless an official Hungarian edition of
+  the periodical is meant.
 
 ## Terminology
 

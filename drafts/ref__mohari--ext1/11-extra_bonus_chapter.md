@@ -2,7 +2,7 @@
 
 Az iskola ellen
 
-„Az iskola ellen” John Taylor Gatto *Weapons of Mass Instruction* (New Society Publishers, 2009) című könyvének prológusaként jelent meg, eredetileg pedig esszéként a *Harper’s* magazinban.
+„Az iskola ellen” John Taylor Gatto *A tömegoktatás fegyverei* (*Weapons of Mass Instruction*) című, 2009-ben a New Society Publishers gondozásában megjelent könyvének prológusaként jelent meg, eredetileg pedig esszéként a *Harper’s* magazinban.
 
 Harminc éven át tanítottam Manhattan néhány legrosszabb és néhány legjobb iskolájában, és ez idő alatt az unalom szakértője lett belőlem. Az unalom mindenütt ott volt a világomban, és ha az ember megkérdezte a gyerekektől – ahogy gyakran tettem –, hogy miért unatkoznak annyira, akkor mindig ugyanazt válaszolták: Mert a feladat hülyeség, mert értelmetlen, mert már ismerik. Azt mondták, valami valódi dolgot szeretnének csinálni, nem csak ücsörögni. Azt mondták, a tanárok láthatólag nem sokat tudnak az adott tárgyról, és világos, hogy nem akarnak többet tanulni róla. És a gyerekeknek igazuk volt: a tanáraik éppen annyira unatkoztak, mint ők.
 
