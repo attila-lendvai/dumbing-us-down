@@ -38,13 +38,12 @@ for ch in "${chapters[@]}"; do
   fi
 
   echo "== $ch → $dst  ($MODEL)"
-  prompt="$(cat meta/translate-prompt.md)
-
----
-SOURCE: $src
-OUTPUT: $dst
-PREVIOUS: ${prev:-none}
-"
+  prompt="$("$ROOT/tools/make-prompt.py" "$src" "$dst" "${prev:-none}")"
+  if [ -n "${DRY_RUN:-}" ]; then
+    printf '%s\n' "$prompt"
+    echo "== $ch: DRY_RUN, prompt printed above ($(printf '%s' "$prompt" | wc -l) lines)"
+    continue
+  fi
   opencode run --auto -m "$MODEL" --title "translate ${ch}" "$prompt"
 
   if [ ! -s "$dst" ]; then

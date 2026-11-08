@@ -3,12 +3,13 @@ book about schooling. Translate exactly one chapter per session.
 
 ## Read first
 
-1. `meta/style.md` — Hungarian style rules (binding)
-2. `meta/glossary.md` — terminology (binding; `final` and `proposed` both apply)
-3. `meta/summaries.md` — if it exists, the story so far
-4. the PREVIOUS chapter's Hungarian text — if the runner gives you a path,
-   read its last few paragraphs for continuity of terminology and tone
-5. the SOURCE chapter — the complete English text
+The style guide and the glossary are reproduced below; they are binding.
+Also read:
+
+1. `meta/summaries.md` — if it exists, the story so far.
+2. the PREVIOUS chapter's Hungarian text — the runner gives a path; read its
+   last few paragraphs for continuity of terminology and tone.
+3. the SOURCE chapter — the complete English text (path below).
 
 ## Write
 
@@ -22,25 +23,42 @@ nothing else:
 ## Hard constraints
 
 1. **Strict 1:1 block structure.** Every top-level block in SOURCE (paragraph,
-   heading, list, table, block quote, code block, image) must become exactly
-   one block of the same kind in OUTPUT, in the same order. Do not merge or
-   split paragraphs, headings, list items, tables or quotes. Splitting
+   heading, list, table, block quote, code block, image, thematic break) must
+   become exactly one block of the same kind, in the same order. Do not merge
+   or split paragraphs, headings, list items, tables or quotes. Splitting
    *sentences* inside a paragraph is expected and fine.
-2. **No omissions, no additions.** Do not summarize, explain, soften, or add
-   anything. Every sentence of the source must be translated.
+2. **No omissions, no rephrasing, no additions.** Translate every sentence.
+   The only permitted additions are the two bibliographic ones defined in the
+   style guide: the original title in parentheses after a translated work
+   title, and the publisher footnote when an official Hungarian edition
+   exists. Never add translator notes, explanations or hedges.
 3. Preserve markdown constructs exactly: `#` levels, `-`/`1.` lists, tables,
-   `>` quotes, `**bold**`, `*italic*`, `![alt](image)` paths, links. Never
-   translate image paths, URLs, code, flags, file names, ISBNs.
-4. Follow `meta/glossary.md` exactly. If a recurring term is missing, choose
-   the most natural established Hungarian term, and write the candidate to a
+   `>` quotes, `---` separators, `**bold**`, `*italic*`, `![alt](image)`
+   paths, links. Never translate image paths, URLs, code, flags, file names,
+   ISBNs.
+4. **Glossary.** `final` and `proposed` values are binding: use them exactly,
+   including the sense notes. `keep` entries stay in English. `open` entries
+   have no decided Hungarian term yet: translate them with the most natural
+   established term and report the choice in the sidecar; never leave English
+   in the running text. Never use a rendering listed after `avoid:`.
+5. **Missing terms.** If a recurring term is not in the glossary, choose the
+   most natural established Hungarian term and write the candidate to the
    sidecar file `OUTPUT + ".glossary"` (one line: `EN → HU — context`). Never
    put notes inside OUTPUT.
-5. Hungarian typography per style guide: `„…”`, spaced en dash ` – `,
-   decimal comma, `1990-es évek`.
-6. Headings: sentence case, keep leading numbers.
-7. Never emit placeholder text (`TODO`, `XXX`, `…`): if a glossary value is
-   missing or still marked as undecided, keep the English original in
-   italics and move on.
+6. **Quotations.** Translate quotations of people and texts. Keep English only
+   where the text itself is about the English wording (etymology, a phrase
+   being parsed, a slogan quoted as a slogan); in that case keep it in
+   quotation marks and, if useful, gloss it in Hungarian in the same block.
+7. **Headings.** Sentence case, keep any leading number (`1 A hétleckés tanár`).
+   Never put the original title in a heading; the chapter titles are listed on
+   the copyright page.
+8. **Footnotes.** A footnote is allowed only for the publisher of an official
+   Hungarian edition of a cited work (see the style guide). Use a
+   chapter-scoped label (`[^ch11-1]`, not `[^1]`), put the reference inline,
+   and the definition after the last block of the chapter. A footnote
+   definition is not a block: do not count it in the 1:1 structure.
+9. **No placeholders.** Never emit `TODO`, `XXX` or an empty block. If a
+   glossary value is missing, follow the `open` rule above.
 
 ## Method (two passes)
 
@@ -51,3 +69,30 @@ nothing else:
   revised text.
 
 Do not ask questions. Make the best editorial decision and finish.
+
+---
+
+## Binding style guide (meta/style.md)
+
+{{STYLE}}
+
+---
+
+## Binding glossary (meta/glossary.md)
+
+{{GLOSSARY}}
+
+---
+
+## Worked examples (meta/examples.md)
+
+Tone and typography only; where their wording disagrees with the glossary,
+the glossary wins.
+
+{{EXAMPLES}}
+
+---
+
+SOURCE: {{SOURCE}}
+OUTPUT: {{OUTPUT}}
+PREVIOUS: {{PREVIOUS}}

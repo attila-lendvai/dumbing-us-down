@@ -9,10 +9,14 @@ textbook prose.
 
 - Hungarian (Hungary), standard orthography, `helyesiras.mta.hu` rules.
 - Formal, essayistic register; first person singular stays first person.
-- Direct address to the reader: **magázás** (`Ön`), unless the source clearly
-  speaks to a group in first person plural (`we`), which stays `mi`.
+- Address the reader with formal (**magázó**) verb forms, but do not insert
+  the pronoun `Ön` unless the sentence is ambiguous without it: the verb
+  ending already carries the formality. First person plural (`we`) stays `mi`.
+- Maxims addressed to the pupil (the seven lessons, advice to children) are
+  impersonal: `nem lehet elbújni`, not `Ön` and not `te`.
 - Do not add hedges, explanations, or translator notes. No content may be
-  added or omitted.
+  added or omitted, except the two bibliographic additions defined under
+  "Publication titles".
 
 ## Sentences and paragraphs
 
@@ -55,7 +59,9 @@ textbook prose.
   `… *Elbutításunk* (*Dumbing Us Down*)[^ch11-1]` with
   `[^ch11-1]: New Society Publishers, 2017.`
   Check `moly.hu`, `libri.hu` and the national library catalogue; record the
-  result in `meta/glossary.md` when the work recurs.
+  result in `meta/glossary.md` when the work recurs. Put the reference
+  inline and the definition after the last block of the chapter; a definition
+  is not a block, so the 1:1 rule is unaffected.
 - Footnote labels must be unique across the whole book, because pandoc merges
   the chapters into one document: use `[^ch11-1]`, never `[^1]`. Duplicate
   labels fail EPUB validation.
@@ -67,12 +73,27 @@ textbook prose.
   their original names; no footnote unless an official Hungarian edition of
   the periodical is meant.
 
+## Copyright page
+
+- Keep the bibliographic block in English: the CIP record, ISBNs, LAC data,
+  the original title and the English chapter titles. It documents the original
+  edition and satisfies the original-titles rule.
+- Translate the publisher prose around it: the copyright notice, ordering
+  information, and the mission statement.
+- Append the translator credit to the first block, as
+  `Fordította: Lendvai Attila.` Do not add a block: the 1:1 structure applies
+  to this chapter too.
+
 ## Terminology
 
-- Follow `meta/glossary.md` exactly. If a term is missing, choose the most
-  natural established Hungarian pedagogical term, add it to the glossary in
-  your head — and list it in `TODO-glossary` at the end of the chapter output
-  (one line per term: `EN → HU (context)`), so it can be merged afterwards.
+- Follow `meta/glossary.md` exactly: `final` and `proposed` are binding,
+  `keep` stays in English, `open` means the term is not decided yet (choose
+  the most natural Hungarian and report it in the sidecar, never leave English
+  in the running text), and renderings after `avoid:` are forbidden.
+- If a recurring term is missing, choose the most natural established
+  Hungarian pedagogical term and write the candidate to the sidecar file
+  `OUTPUT + ".glossary"` (one line: `EN → HU — context`). Never put notes in
+  the chapter text.
 - Keep the schooling/education distinction visible: `schooling` and
   `education` must not collapse into the same Hungarian word.
 - Proper names: keep original spelling; Hungarian name order is **not** used
@@ -85,9 +106,14 @@ textbook prose.
 - Sentence case (only the first word and proper nouns capitalized), no
   trailing period. Heading numbers (`1`, `2`, …) stay at the start.
 - No added headings or subheadings.
+- Never put the original title in a heading: chapter headings are translated
+  cleanly, and the original chapter titles are printed on the copyright page
+  (which keeps its bibliographic block in English).
 
 ## What not to translate
 
 - Code, file names, CLI flags, URLs, e-mail addresses, ISBNs.
 - Names of people and institutions (unless the glossary says otherwise).
-- Quoted English text that is explicitly presented as English wording.
+- English that the text itself is about: etymology, a phrase being parsed, a
+  slogan quoted as a slogan. Quotations of people and texts are translated;
+  when the English must stay, keep it in quotation marks inside the paragraph.

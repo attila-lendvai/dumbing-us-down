@@ -51,6 +51,22 @@ make refs-check                      # verify hashes and derived_from
 `refs/TODO.md` lists the open human tasks (notably the missing English
 originals).
 
+## Terminology
+
+`meta/glossary.md` is binding for every draft (`final`/`proposed`), with
+`keep` for names, `open` for undecided terms, and `avoid:` for forbidden
+renderings. Two tools keep it honest:
+
+```bash
+./tools/book terms coverage          # frequent source terms missing from it
+./tools/book terms sidecars          # candidates the drafts reported
+./tools/book terms check CH --model M --ref ID   # what each variant actually used
+```
+
+`tools/make-prompt.py` inlines the glossary and the style guide into the
+translation prompt, so the model cannot miss them; `DRY_RUN=1 make draft ...`
+prints the exact prompt without calling a model.
+
 ## How it works
 
 - **Chapter = translation unit.** Each call reads the whole chapter, the

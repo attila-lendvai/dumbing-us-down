@@ -51,7 +51,15 @@ make refs-check                   # verify import hashes and provenance
 ```
 
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
-`compare`, `adopt`, `build`. Useful flags:
+`compare`, `adopt`, `build`, `refs`, `terms`. Glossary tooling:
+
+```bash
+./tools/book terms coverage [CH]        # missing terms, ranked by frequency
+./tools/book terms sidecars [--write F] # candidates from draft sidecars
+./tools/book terms check CH --model M [--version V] [--ref ID]
+```
+
+Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
 - `book review --status | --done ID | --flag ID --note "note" | --reset ID`
@@ -102,7 +110,8 @@ Only `drafts/ref__*` is tracked; the rest of `drafts/` stays ignored.
 
 ## Translation workflow (one model)
 
-1. Curate `meta/glossary.md` (statuses `final`/`proposed`/`keep` are binding).
+1. Curate `meta/glossary.md` (`final`/`proposed` are binding, `keep` stays,
+   `open` keeps the English and flags it, `avoid:` renderings are forbidden).
 2. `make draft MODEL=<id>`; drafts land in `drafts/<model with / → __>--p1/`.
    The model does a draft pass and a self-revision pass, then `book check`
    runs; on structural mismatch `tools/draft.sh` does one repair session.
@@ -123,6 +132,9 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 
 ## Design/tool notes
 
+- **Prompt assembly**: `tools/make-prompt.py` inlines `meta/style.md` and
+  `meta/glossary.md` into `meta/translate-prompt.md` at run time, so the model
+  always receives them; `DRY_RUN=1 make draft ...` prints the exact prompt.
 - **Imported translations** (`refs/`) are stored per translator and text, with
   the verbatim source and a sha256 in `meta.json`. Current imports:
   `mohari/iskola-ellen` (Against School — the in-book translation),
