@@ -1,0 +1,15 @@
+# Phrases that `book terms coverage` should not suggest.
+#
+# The n-gram extractor surfaces ordinary phrases and bibliographic fragments
+# along with real terminology. List those here instead of adding a glossary
+# row: one phrase per line, matched case-insensitively. Delete a line when the
+# phrase really does need a term.
+almost everything
+anniversary edition
+cannot grow
+compulsory government
+educate themselves
+great deal
+green monongahela
+junior high
+police chief

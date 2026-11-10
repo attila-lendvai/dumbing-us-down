@@ -1416,6 +1416,14 @@ def norm_phrase(p):
     return re.sub(r"\s+", " ", p.lower()).strip()
 
 
+def load_ignored():
+    path = META / "glossary-ignore.txt"
+    if not path.exists():
+        return set()
+    return {norm_phrase(line) for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")}
+
+
 def covered(phrase, glossary_phrases):
     words = norm_phrase(phrase).split()
     for variant in glossary_phrases:
@@ -1497,6 +1505,7 @@ def cmd_terms_coverage(args):
     segdata = load_segments()
     chapters = resolve_chapters(segdata, args.chapters)
     rows = load_glossary()
+    ignored = load_ignored()
     glossary_phrases = {norm_phrase(v) for r in rows for v in en_variants(r["en"])}
     totals, by_chapter, stats = {}, {}, {}
     for name in chapters:
@@ -1505,6 +1514,8 @@ def cmd_terms_coverage(args):
             if len(phrase.split()) < args.min_n:
                 continue
             if covered(phrase, glossary_phrases):
+                continue
+            if norm_phrase(phrase) in ignored:
                 continue
             totals[phrase] = totals.get(phrase, 0) + st["n"]
             agg = stats.setdefault(phrase, {"mids": 0, "caps": 0, "caps_all": 0})
@@ -1518,7 +1529,8 @@ def cmd_terms_coverage(args):
     keys = glossary_keys(rows)
     added = []
     print(f"{len(chapters)} chapter(s), {len(rows)} glossary row(s); "
-          f"candidates occurring >= {args.min_count} times")
+          f"candidates occurring >= {args.min_count} times"
+          + (f"; {len(ignored)} ignored" if ignored else ""))
     print(f"{'candidate':42s} {'n':>5s}  chapters")
     for phrase, n in ranked:
         if n < args.min_count or shown >= args.top:
@@ -1690,7 +1702,7 @@ def cmd_terms_check(args):
           f"{sum(1 for r in rows if r['status'] == 'final')} final")
     avoid = []
     for row in rows:
-        m = re.search(r"avoid:\s*([^|;]+)", row["notes"], re.I)
+        m = re.search(r"avoid:\s*([^|;(]+)", row["notes"], re.I)
         if m:
             avoid.extend(x.strip() for x in m.group(1).split(",") if x.strip())
     if avoid:

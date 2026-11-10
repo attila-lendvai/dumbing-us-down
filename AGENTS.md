@@ -59,6 +59,9 @@ make refs-check                   # verify import hashes and provenance
 ./tools/book terms check CH --model M [--version V] [--ref ID]
 ```
 
+Phrases the n-gram extractor keeps suggesting that are not terminology go in
+`meta/glossary-ignore.txt`; `terms coverage` skips them.
+
 Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
