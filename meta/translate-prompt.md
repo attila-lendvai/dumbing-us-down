@@ -28,10 +28,12 @@ nothing else:
    or split paragraphs, headings, list items, tables or quotes. Splitting
    *sentences* inside a paragraph is expected and fine.
 2. **No omissions, no rephrasing, no additions.** Translate every sentence.
-   The only permitted additions are the two bibliographic ones defined in the
-   style guide: the original title in parentheses after a translated work
-   title, and the publisher footnote when an official Hungarian edition
-   exists. Never add translator notes, explanations or hedges.
+   The only permitted additions are defined in the style guide: the original
+   title in parentheses after a translated work title, the publisher footnote
+   when an official Hungarian edition exists, and a translation-related
+   footnote when the text needs one (wordplay, a culture-specific reference,
+   an untranslatable term, an allusion's historical background). Never add
+   hedges or explanations to the running text.
 3. Preserve markdown constructs exactly: `#` levels, `-`/`1.` lists, tables,
    `>` quotes, `---` separators, `**bold**`, `*italic*`, `![alt](image)`
    paths, links. Never translate image paths, URLs, code, flags, file names,
@@ -52,11 +54,13 @@ nothing else:
 7. **Headings.** Sentence case, keep any leading number (`1 A hétleckés tanár`).
    Never put the original title in a heading; the chapter titles are listed on
    the copyright page.
-8. **Footnotes.** A footnote is allowed only for the publisher of an official
-   Hungarian edition of a cited work (see the style guide). Use a
-   chapter-scoped label (`[^ch11-1]`, not `[^1]`), put the reference inline,
-   and the definition after the last block of the chapter. A footnote
-   definition is not a block: do not count it in the 1:1 structure.
+8. **Footnotes.** Allowed only for the two cases in the style guide: the
+   publisher of an official Hungarian edition, and a translation-related
+   explanation (wordplay, culture-specific reference, untranslatable term,
+   historical background). Use a chapter-scoped label (`[^ch11-1]`, not
+   `[^1]`), put the reference inline, and the definition after the last block
+   of the chapter. A footnote definition is not a block: do not count it in
+   the 1:1 structure.
 9. **No placeholders.** Never emit `TODO`, `XXX` or an empty block. If a
    glossary value is missing, follow the `open` rule above.
 

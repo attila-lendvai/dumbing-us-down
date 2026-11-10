@@ -13,10 +13,10 @@ textbook prose.
   the pronoun `Ön` unless the sentence is ambiguous without it: the verb
   ending already carries the formality. First person plural (`we`) stays `mi`.
 - Maxims addressed to the pupil (the seven lessons, advice to children) are
-  impersonal: `nem lehet elbújni`, not `Ön` and not `te`.
-- Do not add hedges, explanations, or translator notes. No content may be
-  added or omitted, except the two bibliographic additions defined under
-  "Publication titles".
+  impersonal: `nincs magánélet`, not `Ön` and not `te`.
+- Do not add hedges or explanations to the running text. No content may be
+  added or omitted, except the bibliographic additions under "Publication
+  titles" and the translation-related footnotes described under "Footnotes".
 
 ## Sentences and paragraphs
 
@@ -65,13 +65,37 @@ textbook prose.
 - Footnote labels must be unique across the whole book, because pandoc merges
   the chapters into one document: use `[^ch11-1]`, never `[^1]`. Duplicate
   labels fail EPUB validation.
-- A publisher footnote is the only permitted addition to the text; it is
-  bibliographic data, not a translator's note.
+- The publisher note is one of the two permitted footnotes; see "Footnotes".
 - If no official edition exists, do not invent a publisher note: keep the
   source's own parenthetical publisher/year as written.
 - Periodicals (`Harper’s`, `The Wall Street Journal`) and institutions keep
   their original names; no footnote unless an official Hungarian edition of
   the periodical is meant.
+
+## Footnotes
+
+Two kinds of footnote are allowed, and nothing else:
+
+1. **Bibliographic**: the publisher (and year) of an official Hungarian
+   edition of a cited work, as described under "Publication titles".
+2. **Translation-related**: an explanation the reader needs and the text
+   cannot carry — wordplay or a pun that does not survive, a culture-specific
+   reference, a term with no Hungarian equivalent, or the historical
+   background of an allusion (for example the congregational principle).
+
+Rules:
+
+- One or two sentences, factual, in Hungarian. Never interpret, evaluate, or
+  add context the author did not imply.
+- A note is a last resort. Prefer a transparent translation; never use a note
+  to explain what the sentence already says.
+- Notes about the translation itself (wordplay, an untranslatable term) start
+  with `Fordítói megjegyzés:`. Historical or factual notes state the fact
+  directly.
+- Use a chapter-scoped label (`[^ch11-1]`, never `[^1]`), put the reference
+  inline where it belongs, and the definition after the last block of the
+  chapter. A definition is not a block: the 1:1 rule is unaffected.
+- Duplicate labels across chapters fail EPUB validation.
 
 ## Copyright page
 
