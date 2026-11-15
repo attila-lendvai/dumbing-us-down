@@ -586,6 +586,9 @@ def cmd_status(args):
         print(f"{name:22} {title:38} {n:5d} {reviewed:5d} {flagged:5d}  {state}")
     pct = (100 * tot_rev // tot) if tot else 0
     print(f"\ntotal {tot} segments, {tot_rev} reviewed ({pct}%), {tot_flag} flagged")
+    ctx = context_status_line()
+    if ctx:
+        print(ctx)
 
 
 # ---------------------------------------------------------------- review
@@ -1723,6 +1726,180 @@ def cmd_terms(args):
     die(f"unknown terms action: {args.action}")
 
 
+# ---------------------------------------------------------------- context
+
+# Static inputs: the model sees these on every run. A change marks every
+# chapter drafted under the old digest as stale.
+CONTEXT_INPUTS = (
+    "meta/translate-prompt.md",
+    "meta/style.md",
+    "meta/glossary.md",
+    "meta/examples.md",
+    "tools/make-prompt.py",
+)
+# Recorded (and hashed) with each chapter, but changes never make a chapter
+# stale: meta/summaries.md grows as chapters are adopted, and the previous
+# chapter differs by definition.
+CONTEXT_DYNAMIC = "meta/summaries.md"
+# Recorded for the record only: opencode may load AGENTS.md on its own, but
+# it changes for reasons unrelated to translation.
+CONTEXT_ENVIRONMENT = ("AGENTS.md",)
+
+
+def file_entry(rel):
+    p = Path(rel)
+    if not p.is_absolute():
+        p = ROOT / p
+    if not p.is_file():
+        return {"present": False, "sha256": None, "bytes": None}
+    return {"present": True, "sha256": sha256_file(p),
+            "bytes": p.stat().st_size}
+
+
+def context_snapshot():
+    inputs = {rel: file_entry(rel) for rel in CONTEXT_INPUTS}
+    payload = "\n".join(f"{rel}:{inputs[rel]['sha256'] or '-'}"
+                        for rel in sorted(inputs))
+    return inputs, hashlib.sha256(payload.encode()).hexdigest()
+
+
+def context_dir_names():
+    return sorted(d for d in DRAFTS.glob("*--*")
+                  if d.is_dir() and not d.name.startswith("ref__")
+                  and any(d.glob("*.md")))
+
+
+def read_context(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        warn(f"{path}: cannot read context ({e})")
+        return None
+
+
+def write_context(model, version, chapter, previous):
+    inputs, digest = context_snapshot()
+    d = draft_dir(model, version)
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / "CONTEXT.json"
+    if path.exists():
+        data = read_context(path)
+        if data is None:
+            die(f"{path}: refusing to overwrite an unreadable CONTEXT.json")
+        chapters = data.get("chapters") or {}
+        if chapters and data.get("digest") != digest:
+            warn(f"{model} {version}: the static context changed since "
+                 f"{len(chapters)} chapter(s) were drafted; re-draft them "
+                 f"or bump the version")
+    else:
+        data, chapters = {}, {}
+    prev = None
+    if previous and previous != "none":
+        p = Path(previous)
+        if not p.is_absolute():
+            p = ROOT / p
+        if p.is_file():
+            prev = sha256_file(p)
+    chapters[chapter] = {
+        "digest": digest,
+        "summaries": file_entry(CONTEXT_DYNAMIC)["sha256"],
+        "previous": prev,
+        "at": now(),
+    }
+    data.update({
+        "schema": 1,
+        "model": model,
+        "version": version,
+        "created": data.get("created") or now(),
+        "inputs": inputs,
+        "digest": digest,
+        "environment": {rel: file_entry(rel)
+                        for rel in CONTEXT_ENVIRONMENT},
+        "chapters": chapters,
+    })
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8")
+    print(f"context {version}: {digest[:12]} · {chapter} recorded")
+
+
+def show_context():
+    inputs, digest = context_snapshot()
+    print(f"digest: {digest}")
+    for rel, info in inputs.items():
+        state = (f"{info['sha256'][:12]}  {info['bytes']} B"
+                 if info["present"] else "missing")
+        print(f"  {rel:34s} {state}")
+    for rel in CONTEXT_ENVIRONMENT:
+        info = file_entry(rel)
+        state = info["sha256"][:12] if info["present"] else "missing"
+        print(f"  {rel:34s} {state}  (environment, not enforced)")
+
+
+def check_context(dirs, strict):
+    _, current = context_snapshot()
+    stale_total = 0
+    if not dirs:
+        print("no draft directories")
+        return
+    for d in dirs:
+        path = d / "CONTEXT.json"
+        if not path.exists():
+            print(f"{d.name:44s} pre-freeze (no CONTEXT.json)")
+            continue
+        data = read_context(path)
+        if data is None:
+            continue
+        chapters = data.get("chapters") or {}
+        bad = sorted(ch for ch, info in chapters.items()
+                     if info.get("digest") != current)
+        if not chapters:
+            print(f"{d.name:44s} no chapters recorded")
+        elif bad:
+            stale_total += len(bad)
+            print(f"{d.name:44s} {len(bad)}/{len(chapters)} stale")
+            print("    stale: " + ", ".join(bad))
+        else:
+            print(f"{d.name:44s} ok ({len(chapters)} chapter(s))")
+    print(f"\ncurrent context: {current[:12]}")
+    if strict and stale_total:
+        die(f"{stale_total} chapter(s) drafted under a different context")
+
+
+def context_status_line():
+    dirs = [d for d in context_dir_names() if (d / "CONTEXT.json").exists()]
+    if not dirs:
+        return None
+    _, current = context_snapshot()
+    total = stale = 0
+    for d in dirs:
+        data = read_context(d / "CONTEXT.json") or {}
+        for info in (data.get("chapters") or {}).values():
+            total += 1
+            if info.get("digest") != current:
+                stale += 1
+    if not total:
+        return None
+    tail = (f"{stale} stale chapter(s)" if stale else "all chapters match")
+    return (f"context {current[:8]}: {len(dirs)} draft dir(s), "
+            f"{total} chapter(s), {tail}")
+
+
+def cmd_context(args):
+    if args.write:
+        if not (args.model and args.chapter):
+            die("context --write needs --model and --chapter")
+        write_context(args.model, args.version, args.chapter, args.previous)
+        return
+    if args.model:
+        check_context([resolve_draft_dir(args.model, args.version)],
+                      args.strict)
+        return
+    if args.strict:
+        check_context(context_dir_names(), True)
+        return
+    show_context()
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1776,6 +1953,15 @@ def main():
 
     p = sub.add_parser("build")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("context", help="record/verify the translation context")
+    p.add_argument("--model")
+    p.add_argument("--version", default="p1")
+    p.add_argument("--write", action="store_true")
+    p.add_argument("--chapter")
+    p.add_argument("--previous")
+    p.add_argument("--strict", action="store_true")
+    p.set_defaults(func=cmd_context)
 
     p = sub.add_parser("terms", help="glossary coverage and consistency")
     p.add_argument("action", choices=["coverage", "sidecars", "check"])

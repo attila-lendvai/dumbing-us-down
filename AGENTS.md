@@ -48,6 +48,8 @@ make epub                         # check + pandoc + epubcheck (must be clean)
 make status                       # progress table
 make refs                         # list imported published translations
 make refs-check                   # verify import hashes and provenance
+make context                      # show the frozen translation context
+make context-check                # fail if a draft was made under another context
 ```
 
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
@@ -110,6 +112,24 @@ under `drafts/ref__<translator>--ext1/` and is then a peer of model drafts:
 The map (`align/<chapter>.json`) is the contract: it names, for every source
 block, the import block(s) it comes from, and it is validated for coverage.
 Only `drafts/ref__*` is tracked; the rest of `drafts/` stays ignored.
+
+## Context freeze
+
+The translation context is the set of static inputs the model sees on every
+run: `meta/translate-prompt.md`, `meta/style.md`, `meta/glossary.md`,
+`meta/examples.md` and `tools/make-prompt.py`. Their combined hash is the
+*context digest*; `drafts/<model>--<version>/CONTEXT.json` records it, plus
+the per-chapter `meta/summaries.md` and previous-chapter hashes (those change
+legitimately as the book grows and never invalidate a chapter).
+
+- `make context` prints the current digest and inputs.
+- `make context-check` reports per-chapter drift and exits non-zero.
+- `DRY_RUN=1 make draft …` prints the digest without creating anything.
+- Editing a static input while a version is in use marks its chapters stale:
+  either re-draft them or bump the version. `p1` predates the mechanism and
+  is reported as pre-freeze.
+- `p2` is the frozen context for the current run; the Makefile and
+  `tools/draft.sh` default to it.
 
 ## Translation workflow (one model)
 

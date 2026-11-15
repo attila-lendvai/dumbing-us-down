@@ -6,9 +6,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 MODEL="${MODEL:?usage: MODEL=provider/model tools/draft.sh [chapter ...]}"
-VERSION="${PROMPT_VERSION:-p1}"
+VERSION="${PROMPT_VERSION:-p2}"
 OUT="drafts/${MODEL//\//__}--${VERSION}"
-mkdir -p "$OUT"
 
 if [ "$#" -gt 0 ]; then
   chapters=("$@")
@@ -40,10 +39,14 @@ for ch in "${chapters[@]}"; do
   echo "== $ch → $dst  ($MODEL)"
   prompt="$("$ROOT/tools/make-prompt.py" "$src" "$dst" "${prev:-none}")"
   if [ -n "${DRY_RUN:-}" ]; then
+    digest="$(./tools/book context | sed -n 's/^digest: //p')"
     printf '%s\n' "$prompt"
-    echo "== $ch: DRY_RUN, prompt printed above ($(printf '%s' "$prompt" | wc -l) lines)"
+    echo "== $ch: DRY_RUN, prompt printed above ($(printf '%s' "$prompt" | wc -l) lines), context ${digest:0:12}"
     continue
   fi
+  mkdir -p "$OUT"
+  ./tools/book context --write --model "$MODEL" --version "$VERSION" \
+    --chapter "$ch" --previous "${prev:-none}"
   opencode run --auto -m "$MODEL" --title "translate ${ch}" "$prompt"
 
   if [ ! -s "$dst" ]; then

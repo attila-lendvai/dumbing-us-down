@@ -3,12 +3,12 @@ SHELL := /bin/bash
 # the OpenAI account has no credits and the OpenCode Console key is expired.
 # `opencode run -m <id> "Reply OK"` is a quick way to check a provider.
 MODEL ?= opencode-go/gpt-6-luna
-VERSION ?= p1
+VERSION ?= p2
 A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
 
-.PHONY: extract check status draft compare adopt review scan epub refs refs-check help
+.PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -22,6 +22,8 @@ help:
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
 	@echo "make refs-check           verify import provenance and hashes"
+	@echo "make context              show the frozen translation context"
+	@echo "make context-check        fail if a draft was made under another context"
 
 extract:
 	./tools/book extract english.epub
@@ -58,3 +60,9 @@ refs:
 
 refs-check:
 	./tools/book refs verify
+
+context:
+	./tools/book context
+
+context-check:
+	./tools/book context --strict

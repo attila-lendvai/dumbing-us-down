@@ -44,6 +44,8 @@ text in `hu.md`/`en.md`, and a `meta.json` with origin, translator, dates and
 ```bash
 make refs                            # what is imported, and in what state
 make refs-check                      # verify hashes and derived_from
+make context                         # the frozen translation context
+make context-check                   # did any draft use a different context?
 ./tools/book refs derive <id>        # rebuild the derived text from the source
 ```
 
@@ -88,6 +90,7 @@ src/en/             extracted chapters — FROZEN, do not edit
 src/hu/             adopted translation; you edit this during review
 drafts/             per-model output (gitignored)
 refs/               imported published translations (source + derived text)
+meta/summaries.md   per-chapter summaries for continuity (context, not book text)
 src/images/         extracted images (gitignored)
 state/review.json   review progress (committed)
 meta/               plan.md, style.md, glossary.md, meta.yaml, prompt
