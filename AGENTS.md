@@ -50,10 +50,11 @@ make refs                         # list imported published translations
 make refs-check                   # verify import hashes and provenance
 make context                      # show the frozen translation context
 make context-check                # fail if a draft was made under another context
+make lint [MODEL=...] [CH=...]    # footnote sources, doubled articles, placeholders
 ```
 
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
-`compare`, `adopt`, `build`, `refs`, `terms`. Glossary tooling:
+`compare`, `adopt`, `build`, `refs`, `terms`, `context`, `lint`. Glossary tooling:
 
 ```bash
 ./tools/book terms coverage [CH]        # missing terms, ranked by frequency

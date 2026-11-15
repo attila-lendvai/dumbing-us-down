@@ -8,7 +8,7 @@ A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
 
-.PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check help
+.PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -24,6 +24,7 @@ help:
 	@echo "make refs-check           verify import provenance and hashes"
 	@echo "make context              show the frozen translation context"
 	@echo "make context-check        fail if a draft was made under another context"
+	@echo "make lint                 lint drafts (footnotes, doubled articles, placeholders)"
 
 extract:
 	./tools/book extract english.epub
@@ -66,3 +67,6 @@ context:
 
 context-check:
 	./tools/book context --strict
+
+lint:
+	./tools/book lint --model $(MODEL) --version $(VERSION) $(CH)

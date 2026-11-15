@@ -1900,6 +1900,185 @@ def cmd_context(args):
     show_context()
 
 
+# ---------------------------------------------------------------- lint
+
+LINT_PLACEHOLDERS = (r"\bTODO\b", r"\bXXX\b", r"\[jegyzet\]")
+LINT_DOUBLED_ARTICLE = re.compile(r'^(Az|A)\s+[*„"]\s*\1\b')
+LINT_BIBLIOGRAPHIC = re.compile(r"\b(19|20)\d{2}\b|Kiadó|Publisher|Press\b|ISBN",
+                                re.I)
+LINT_FOOTNOTE_LINE = re.compile(
+    r"^footnote:\s*(.+?)\s*\|\s*(.+?)\s*\|\s*source:\s*(\S.*)$", re.I)
+
+
+def sidecar_footnotes(sidecar):
+    """[(title, publication, source)] from the footnote lines, plus malformed."""
+    good, bad = [], []
+    if not sidecar.exists():
+        return good, bad
+    for line in sidecar.read_text(encoding="utf-8").splitlines():
+        if not line.lower().startswith("footnote:"):
+            continue
+        m = LINT_FOOTNOTE_LINE.match(line)
+        (good if m else bad).append(m.groups() if m else line)
+    return good, bad
+
+
+def footnote_parts(text):
+    defs = re.findall(r"^\[\^([^\]]+)\]:\s*(.*)$", text, re.M)
+    refs = []
+    for line in text.splitlines():
+        if re.match(r"^\[\^[^\]]+\]:", line):
+            continue
+        refs.extend(re.findall(r"\[\^([^\]]+)\]", line))
+    return refs, defs
+
+
+def strip_code(text):
+    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    return re.sub(r"`[^`\n]*`", "", text)
+
+
+def lint_punctuation(text, skip=False):
+    """Hungarian typography checks; skipped for the English CIP block."""
+    if skip:
+        return []
+    issues = []
+    clean = strip_code(text)
+    lines = clean.splitlines()
+    double, space_punct, straight, english_open = [], [], [], []
+    ellipsis, percent = [], []
+    for n, line in enumerate(lines, 1):
+        probe = re.sub(r"^\s*(\d+\.|[-*+])\s+", "", line)
+        if probe.lstrip().startswith("|"):
+            continue  # table cell padding is structural, not a typo
+        is_note = probe.lstrip().startswith("[^")
+        if re.search(r"(?<=\S)[ \t]{2,}(?=\S)", probe):
+            double.append(n)
+        if re.search(r"(?<=\S)[ \t]+[,;:!?]", probe):
+            space_punct.append(n)
+        if not is_note and '"' in probe:
+            straight.append(n)
+        if not is_note and ("\u201c" in probe or "\u2018" in probe):
+            english_open.append(n)
+        if "..." in probe:
+            ellipsis.append(n)
+        if re.search(r"\s%", probe):
+            percent.append(n)
+    em = [n for n, line in enumerate(lines, 1) if "\u2014" in line]
+
+    def add(seq, label, hint):
+        if seq:
+            issues.append(f"{len(seq)} {label}, first at line {seq[0]} ({hint})")
+
+    add(double, "double space(s)", "use a single space")
+    add(space_punct, "space(s) before punctuation", "no space before , ; : ! ?")
+    add(straight, "straight double quote(s)", "use \u201e\u2026\u201d")
+    add(english_open, "English opening quote(s)", "use \u201e\u2026\u201d and \u00bb\u2026\u00ab")
+    add(ellipsis, "three-dot ellipsis(es)", "use \u2026")
+    add(percent, "space(s) before %", "15%")
+    add(em, "em dash(es)", "use a spaced en dash: \u2013")
+
+    for block in re.split(r"\n\s*\n", clean):
+        if block.lstrip().startswith("[^"):
+            continue  # translator's note may quote the original wording
+        stack, problem = [], None
+        for ch in block:
+            if ch == "\u201e":
+                stack.append(ch)
+            elif ch == "\u201d":
+                if not stack or stack[-1] != "\u201e":
+                    problem = "closing \u201d without a preceding \u201e"
+                    break
+                stack.pop()
+            elif ch == "\u00bb":
+                if "\u201e" not in stack:
+                    problem = "nested \u00bb outside a \u201e\u2026\u201d pair"
+                    break
+                stack.append(ch)
+            elif ch == "\u00ab":
+                if not stack or stack[-1] != "\u00bb":
+                    problem = "\u00ab without a matching \u00bb"
+                    break
+                stack.pop()
+        if problem:
+            first = block.strip().splitlines()[0][:50] if block.strip() else ""
+            issues.append(f"quote mismatch: {problem} \u2014 {first!r}")
+        elif stack:
+            first = block.strip().splitlines()[0][:50] if block.strip() else ""
+            issues.append(f"quote mismatch: unclosed {''.join(stack)} \u2014 {first!r}")
+    return issues
+
+
+def lint_chapter(path, text, sidecar, seen_labels):
+    issues = []
+    refs, defs = footnote_parts(text)
+    for label in sorted(set(refs) - {d[0] for d in defs}):
+        issues.append(f"footnote [{label}] is referenced but not defined")
+    for label, _ in defs:
+        if label not in refs:
+            issues.append(f"footnote [{label}] is defined but never referenced")
+        if re.fullmatch(r"\d+", label):
+            issues.append(f"footnote label [{label}] is not chapter-scoped")
+    for label, _ in defs:
+        if label in seen_labels and seen_labels[label] != path.name:
+            issues.append(f"footnote label [{label}] also used in "
+                          f"{seen_labels[label]} (labels must be unique "
+                          f"in the book)")
+        else:
+            seen_labels[label] = path.name
+
+    sources, malformed = sidecar_footnotes(sidecar)
+    for line in malformed:
+        issues.append(f"malformed sidecar footnote line: {line[:70]!r}")
+    bib = [(label, body) for label, body in defs
+           if LINT_BIBLIOGRAPHIC.search(body)]
+    if len(bib) > len(sources):
+        issues.append(f"{len(bib)} bibliographic footnote(s) but only "
+                      f"{len(sources)} sidecar source line(s)")
+    if len(sources) > len(defs):
+        issues.append(f"{len(sources)} sidecar source line(s) for "
+                      f"{len(defs)} footnote definition(s)")
+
+    for block in re.split(r"\n\s*\n", text):
+        m = LINT_DOUBLED_ARTICLE.match(block.lstrip())
+        if m:
+            issues.append(f"doubled article: {block.lstrip()[:60]!r}")
+    for pattern in LINT_PLACEHOLDERS:
+        if re.search(pattern, text):
+            issues.append(f"placeholder {pattern} in the text")
+
+    issues.extend(lint_punctuation(
+        text, skip=path.name.startswith("02-copyright")))
+    return issues
+
+
+def cmd_lint(args):
+    dirs = ([resolve_draft_dir(args.model, args.version)]
+            if args.model else context_dir_names())
+    if not dirs:
+        die("no drafts to lint")
+    failed = 0
+    for d in dirs:
+        names = sorted(p.stem for p in d.glob("*.md"))
+        if args.chapters:
+            wanted = set(resolve_chapters(load_segments(), args.chapters))
+            names = [n for n in names if n in wanted]
+        seen = {}
+        for name in names:
+            path = d / f"{name}.md"
+            issues = lint_chapter(path, path.read_text(encoding="utf-8"),
+                                  path.with_name(path.name + ".glossary"), seen)
+            if issues:
+                failed += 1
+                print(f"FAIL {d.name}/{name}")
+                for issue in issues:
+                    print(f"  - {issue}")
+            else:
+                print(f"ok   {d.name}/{name}")
+    if failed:
+        die(f"{failed} chapter(s) with lint errors")
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1953,6 +2132,12 @@ def main():
 
     p = sub.add_parser("build")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("lint", help="check drafts for structural slips")
+    p.add_argument("chapters", nargs="*")
+    p.add_argument("--model")
+    p.add_argument("--version", default="p1")
+    p.set_defaults(func=cmd_lint)
 
     p = sub.add_parser("context", help="record/verify the translation context")
     p.add_argument("--model")
