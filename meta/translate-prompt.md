@@ -30,10 +30,11 @@ nothing else:
 2. **No omissions, no rephrasing, no additions.** Translate every sentence.
    The only permitted additions are defined in the style guide: the original
    title in parentheses after a translated work title, the publisher footnote
-   when an official Hungarian edition exists, and a translation-related
-   footnote when the text needs one (wordplay, a culture-specific reference,
-   an untranslatable term, an allusion's historical background). Never add
-   hedges or explanations to the running text.
+   when an official Hungarian edition exists *and its source is recorded in
+   the sidecar*, and a translation-related footnote when the text needs one
+   (wordplay, a culture-specific reference, an untranslatable term, an
+   allusion's historical background). Never add hedges or explanations to the
+   running text.
 3. Preserve markdown constructs exactly: `#` levels, `-`/`1.` lists, tables,
    `>` quotes, `---` separators, `**bold**`, `*italic*`, `![alt](image)`
    paths, links. Never translate image paths, URLs, code, flags, file names,
@@ -61,6 +62,13 @@ nothing else:
    `[^1]`), put the reference inline, and the definition after the last block
    of the chapter. A footnote definition is not a block: do not count it in
    the 1:1 structure.
+
+   A publisher footnote is allowed only if you actually found the edition and
+   can record where: write one line per such note into the sidecar, in the
+   form `footnote: <original title> | <publisher, year> | source: <URL or
+   ISBN>`. If you have no source, omit the footnote and keep the English
+   title in parentheses. Never guess a publisher, year or ISBN; an unsourced
+   note is worse than none. Translation-related notes need no source line.
 9. **No placeholders.** Never emit `TODO`, `XXX` or an empty block. If a
    glossary value is missing, follow the `open` rule above.
 

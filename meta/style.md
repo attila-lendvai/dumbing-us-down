@@ -61,7 +61,9 @@ textbook prose.
   Check `moly.hu`, `libri.hu` and the national library catalogue; record the
   result in `meta/glossary.md` when the work recurs. Put the reference
   inline and the definition after the last block of the chapter; a definition
-  is not a block, so the 1:1 rule is unaffected.
+  is not a block, so the 1:1 rule is unaffected. Record the source you used
+  in the sidecar (see "Footnotes"); without a recorded source, omit the
+  footnote and keep the English title in parentheses only.
 - Footnote labels must be unique across the whole book, because pandoc merges
   the chapters into one document: use `[^ch11-1]`, never `[^1]`. Duplicate
   labels fail EPUB validation.
@@ -77,7 +79,11 @@ textbook prose.
 Two kinds of footnote are allowed, and nothing else:
 
 1. **Bibliographic**: the publisher (and year) of an official Hungarian
-   edition of a cited work, as described under "Publication titles".
+   edition of a cited work, described under "Publication titles". Only when
+   that edition was actually found and its source (a catalogue URL, publisher
+   page, or ISBN) is recorded in the sidecar. If no source can be recorded,
+   add no footnote: keep the source's own parenthetical publisher/year as
+   written.
 2. **Translation-related**: an explanation the reader needs and the text
    cannot carry — wordplay or a pun that does not survive, a culture-specific
    reference, a term with no Hungarian equivalent, or the historical
@@ -96,6 +102,12 @@ Rules:
   inline where it belongs, and the definition after the last block of the
   chapter. A definition is not a block: the 1:1 rule is unaffected.
 - Duplicate labels across chapters fail EPUB validation.
+- Every bibliographic footnote needs a line in the sidecar
+  (`OUTPUT + ".glossary"`), one per note:
+  `footnote: <original title> | <publisher, year> | source: <URL or ISBN>`
+  No sidecar line, no footnote. This is what makes the note verifiable; an
+  unsourced publisher/year is treated as a fabrication.
+- Translation-related notes need no source line.
 
 ## Copyright page
 

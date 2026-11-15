@@ -59,11 +59,11 @@ not terminology (fragments, names, bibliographic matter) belong in
 | privacy | magánélet | final | attested: "jó nagy adag magánélet és egyedüllét" (Mohari András), "a magánélet ellehetetlenítése" (Lendvai Attila). magánszféra is the technical alternative; do not mix the two in one chapter |
 | emotional dependency | érzelmi függés | final | no attested form yet; confirm during chapter 1 review |
 | adjustive or adaptive function | kiigazító vagy átalakító funkció | final | insert original in parentheses where appropriate |
-| assimilative function | egységesítő funkció | final | insert original in parentheses where appropriate |
+| integrating function | egységesítő funkció | final | Inglis’s second function ("the conformity function"); attested by Mohari András. Alternative: integráló funkció |
 | diagnostic and directive function | diagnosztikai és irányító funkció | final | Mohari András |
 | differentiating function | megkülönböztető funkció | final | Mohari András |
 | selective function | kiválasztó funkció | final | Mohari András |
-| propadeutic function | felkészítő funkció | final | Mohari András |
+| propaedeutic function | felkészítő funkció | final | Mohari András |
 | liberal education | széles körű műveltség | final | insert original in parentheses where appropriate |
 | Ivy League | Ivy League (amerikai elitegyetemek szövetsége) | final | gloss on first mention, then Ivy League |
 | K–12 | K–12 (az óvodai előkészítőtől a 12. évfolyamig) | final | keep the abbreviation, gloss on first use |
@@ -87,11 +87,25 @@ not terminology (fragments, names, bibliographic matter) belong in
 | seven-lesson schoolteacher | hétleckés tanár | final | chapter 1 title: "1 A hétleckés tanár"; one-word compound (hétfejű, kétszintes pattern), hyphen only as a fallback. Consistent with schoolteacher → tanár. Seen 3x |
 | separate congregation | önálló gyülekezet | final | 10-ch05, the Salem Procedure: "each separate congregation took a vigorous role…" |
 | local choice | helyi választás | proposed | 10-ch05; where the emphasis is autonomy use "helyi önrendelkezés". Confirm at chapter review |
-| reading writing | írás-olvasás | proposed | seen 5x (06-ch01:1, 07-ch02:1, 09-ch04:1, 10-ch05:1); added by book terms coverage |
+| reading writing | írás-olvasás | final | seen 5x (06-ch01:1, 07-ch02:1, 09-ch04:1, 10-ch05:1); added by book terms coverage |
 | monongahela |  | keep | it's a name. seen 4x (08-ch03:2, 02-copyright:1, 12-afterword:1); added by book terms coverage |
 | continuous present | folyamatos jelen | final | Gatto: the children "live in a continuous present" (07-ch02) |
 | educational system | oktatási rendszer | final | seen 3x (11) |
 | community service | közösségi szolgálat | final | 07-ch02; the published Against School used "közmunka", which is the workfare sense; prefer közösségi szolgálat |
-| critical thinking | kritikai gondolkodás | proposed | seen 3x (06-ch01:1, 14-postscript02:1, 15-bm01:1); added by book terms coverage |
+| critical thinking | kritikai gondolkodás | final | seen 3x (06-ch01:1, 14-postscript02:1, 15-bm01:1); added by book terms coverage |
 | real communities | valódi közösségek | final | seen 3x (09-ch04:2, 06-ch01:1); added by book terms coverage |
 | common sense | józan ész | final | seen 3x (06-ch01:1, 09-ch04:1, 11-extra_bonus_chapter:1); added by book terms coverage |
+| basic skills | alapkészségek | final | candidate from the p2 chapter-1 draft; the scare-quoted "basic skills" practice |
+| literacy | írástudás | final | candidate from the p2 chapter-1 draft; plainer alternative: írni-olvasni tudás |
+| school-mind | iskolai gondolkodásmód | proposed | Gatto's compound ("the logic of the school-mind"); the draft suggested "az iskola logikája", which repeats logika in the same sentence |
+| school time | iskolaidő | proposed | "bells are the secret logic of school time" |
+| permanent underclass | tartósan alárendelt réteg | proposed | "prime training for permanent underclasses"; avoid "alsó osztály", which reads as lower school grades |
+| social engineering | társadalom-mérnökség | proposed | "a model of social engineering"; alternative: társadalomtechnika. insert original on first use in parentheses |
+| dialectic | dialektika | final | critical-thinking tool in chapter 1 |
+| heuristic | heurisztika | final | paired with dialectic; adjective: heurisztikus |
+| free-market system | szabadpiaci rendszer | final | education and schooling context |
+| mass consumption | tömegfogyasztás | final | chapter 11, paired with mass production → tömegtermelés |
+| extra bonus chapter | Extra bónuszfejezet | final | the chapter 11 heading ("EXTRA BONUS CHAPTER"); not a recurring term, but it drifted across drafts (Különleges, Rendkívüli) |
+| prologue | prológus | final | "appeared as the prologue in…" (chapter 11); drafts kept writing előszó/előszóként |
+| schoolteaching | iskolai tanítás | proposed | "institutional schoolteaching is destructive"; contrast with teaching as an activity |
+| common school | köziskola | final | US historical sense, a locally funded public school; "No common school that dared…" |
