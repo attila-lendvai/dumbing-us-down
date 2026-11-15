@@ -1964,7 +1964,13 @@ def lint_punctuation(text, skip=False):
             ellipsis.append(n)
         if re.search(r"\s%", probe):
             percent.append(n)
-    em = [n for n, line in enumerate(lines, 1) if "\u2014" in line]
+    em = []
+    for n, line in enumerate(lines, 1):
+        stripped = line.lstrip()
+        if stripped.startswith("#") or stripped.startswith("\u2014 "):
+            continue  # heading or attribution dash, both correct
+        if "\u2014" in line:
+            em.append(n)
 
     def add(seq, label, hint):
         if seq:

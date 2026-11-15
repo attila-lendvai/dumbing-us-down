@@ -35,8 +35,11 @@ textbook prose.
 
 - Quotation marks: primary `„…”`, nested `»…«`. Convert English `“…”`.
   Do not use `"`.
-- Dashes: spaced en dash ` – ` for parenthetical breaks and appositions
-  (convert English em dashes); hyphen `-` only in compounds.
+- Dashes: spaced en dash ` – ` for parenthetical breaks and appositions in
+  running text (convert English em dashes there). The em dash `—` is the
+  normal Hungarian dash at the start of an attribution (`— Howard Zinn`) and
+  in headings where the source uses it (`## — I —`). Hyphen `-` only in
+  compounds; ranges with en dash (`1992–2017`).
 - Ellipsis: `…` (single character), no spaces around it.
 - Numbers: thousands separated by a space or unbroken (`1 000`), decimal
   comma (`3,5`); ranges with en dash (`1992–2017`).
