@@ -168,6 +168,16 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   chapter plus `meta/style.md`, `meta/glossary.md`, optional
   `meta/summaries.md`, and the previous chapter (adopted version preferred
   over draft) for continuity.
+- **Chapter summaries** (`meta/summaries.md`) are the "story so far": three or
+  four Hungarian sentences per adopted chapter, written with the adopted
+  glossary terms. They cover what the previous-chapter excerpt cannot —
+  concepts and cross-references from earlier chapters, and the rendering of
+  recurring names and metaphors — which matters most when a chapter is
+  drafted out of order. Context, not book text: no segment ids, no 1:1
+  structure, never in the EPUB. Its hash is recorded per chapter in
+  `CONTEXT.json`, so growing the file does not stale earlier drafts. Entries
+  cover adopted chapters only and stay summaries: prose that reads like the
+  book invites the model to lift its sentences instead of translating.
 - **Extraction** parses the OPF spine, skips `cover`, `nav`, `contents`,
   `halftitle`, `title`, converts XHTML → pandoc JSON, then:
   strips `pagebreak` spans, unwraps `smallcaps`/all `Span`s, unwraps `Div`s

@@ -7,6 +7,10 @@ out of order; it is context, not book text, and never enters the EPUB.
 Add a new section when a chapter is adopted; keep it to three or four
 sentences, and prefer the adopted terminology over paraphrase.
 
+Summarize earlier chapters only: this is the story *behind* the chapter being
+translated, not a description of it. Write content and framing, not polished
+prose — the translator must not be able to lift sentences from here.
+
 ## 05-preface — Előszó
 
 Gatto bemutatja a hátterét: harminc év New York-i tanítás után a
