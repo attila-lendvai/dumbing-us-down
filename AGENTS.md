@@ -12,6 +12,14 @@ page-break `<span>`s stripped during extraction).
 Everything is driven by `tools/book` (Python 3, stdlib only) plus `pandoc`,
 `epubcheck` and `opencode`. No external Python packages.
 
+## Worktree policy
+
+Work in this clone, in place. Do **not** create a worktree (or a branch) per
+task or session; this local rule overrides the global AGENTS.md worktree
+instructions. The translation and review state in `src/hu/` and `state/` is
+shared, and the repository is small enough that parallel trees only cause
+drift. Commit finished work to `master`.
+
 ## Golden rules
 
 1. **`src/en/` is frozen.** Segment ids and hashes derive from it. Never edit
