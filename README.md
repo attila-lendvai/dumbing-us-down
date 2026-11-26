@@ -29,7 +29,13 @@ make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
 make review                          # interactive paragraph review
 make scan                            # glossary/consistency report
 make epub                            # check + pandoc + epubcheck
+make epub-test                       # preview build, drafts fill unadopted chapters
 ```
+
+`make epub` needs every chapter adopted. While the book is still being
+translated or reviewed, `make epub-test` fills the holes from the selected
+model's drafts and writes `out/book-test.epub`; it never modifies `src/hu/`
+or the review state.
 
 `make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
 `6`, or full names.
@@ -141,6 +147,9 @@ Non-interactive: `book review --status`, `--done ID`, `--flag ID --note "note"`,
 - Changed the prompt or style guide → `make draft VERSION=p2 …` (do not mix
   prompt versions in one draft directory).
 - `book build` refuses → a chapter is not adopted, or `book check` fails.
+  Use `make epub-test` for a preview while chapters are missing.
+- `make epub-test` refuses → the selected `MODEL`/`VERSION` also has no draft
+  for the listed chapters; draft them or pass another `MODEL=...`.
 - **Never** run `make extract` (or `extract --force`) after translating: it
   rewrites `src/en/` and the segment ids.
 - Publisher ads in the back matter (`15-bm01`–`17-bm03`) are included; ask

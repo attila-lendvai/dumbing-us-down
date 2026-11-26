@@ -1276,16 +1276,32 @@ def cmd_adopt(args):
 
 def cmd_build(args):
     segdata = load_segments()
+    chapters = sorted(segdata["chapters"])
+    fill_dir = (resolve_draft_dir(args.fill, args.version)
+                if args.fill else None)
+    sources = {}
+    from_drafts = []
     missing = []
-    for name in segdata["chapters"]:
-        if not (HU / f"{name}.md").exists():
+    for name in chapters:
+        adopted = HU / f"{name}.md"
+        if adopted.exists():
+            sources[name] = adopted
+            continue
+        draft = fill_dir / f"{name}.md" if fill_dir else None
+        if draft and draft.exists():
+            sources[name] = draft
+            from_drafts.append(name)
+        else:
             missing.append(name)
     if missing:
-        die("not adopted: " + ", ".join(missing) +
-            "\nrun `make adopt MODEL=...` for the remaining chapters")
+        if fill_dir:
+            die(f"missing from src/hu and {fill_dir}: " + ", ".join(missing)
+                + f"\nrun `make draft MODEL=... VERSION={args.version} CH=...`")
+        die("not adopted: " + ", ".join(missing)
+            + "\nrun `make adopt MODEL=...` for the remaining chapters")
     bad = []
-    for name in segdata["chapters"]:
-        ok, msg = check_chapter(EN / f"{name}.md", HU / f"{name}.md")
+    for name in chapters:
+        ok, msg = check_chapter(EN / f"{name}.md", sources[name])
         if not ok:
             bad.append(f"{name}: {msg}")
     if bad:
@@ -1293,9 +1309,14 @@ def cmd_build(args):
     meta = META / "meta.yaml"
     if not meta.exists():
         die("meta/meta.yaml missing")
-    OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / "book.epub"
-    files = [str(HU / f"{n}.md") for n in sorted(segdata["chapters"])]
+    out = Path(args.out) if args.out else OUT / "book.epub"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if fill_dir:
+        print(f"test build: {len(chapters) - len(from_drafts)} chapter(s) "
+              f"from src/hu, {len(from_drafts)} from {fill_dir}")
+        if from_drafts:
+            print("  drafts: " + ", ".join(from_drafts))
+    files = [str(sources[n]) for n in chapters]
     cmd = [PANDOC, "--metadata-file", str(meta), "--toc", "--toc-depth=1",
            f"--resource-path={HU}", "-o", str(out)]
     if (META / "cover.jpg").exists():
@@ -2427,6 +2448,11 @@ def main():
     p.set_defaults(func=cmd_adopt)
 
     p = sub.add_parser("build")
+    p.add_argument("--fill", metavar="MODEL",
+                   help="fill chapters missing from src/hu from MODEL's drafts")
+    p.add_argument("--version", default="p1")
+    p.add_argument("--out", "-o", metavar="PATH",
+                   help="output EPUB (default: out/book.epub)")
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("lint", help="check drafts for structural slips")

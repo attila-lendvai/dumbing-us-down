@@ -11,7 +11,7 @@ MERGE ?=
 FORCE ?=
 ALLOW_REF ?=
 
-.PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check lint help
+.PHONY: extract check status draft compare adopt review scan epub epub-test refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -22,6 +22,7 @@ help:
 	@echo "make review [CH=...]      interactive review"
 	@echo "make scan                 consistency report -> state/scan.md"
 	@echo "make epub                 check + build + epubcheck"
+	@echo "make epub-test            build with drafts filling unadopted chapters"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
 	@echo "make refs-check           verify import provenance and hashes"
@@ -59,6 +60,10 @@ scan:
 
 epub:
 	./tools/book build
+
+epub-test:
+	./tools/book build --fill $(MODEL) --version $(VERSION) \
+		--out out/book-test.epub
 
 refs:
 	./tools/book refs

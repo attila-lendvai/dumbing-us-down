@@ -45,6 +45,7 @@ make adopt MODEL=opencode-go/gpt-6-luna   # drafts -> src/hu (refuses reviewed c
 make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # check + pandoc + epubcheck (must be clean)
+make epub-test [MODEL=...]        # preview: fill unadopted chapters from drafts
 make status                       # progress table
 make refs                         # list imported published translations
 make refs-check                   # verify import hashes and provenance
@@ -158,6 +159,11 @@ legitimately as the book grows and never invalidate a chapter).
 6. `make scan`, read `state/scan.md`, then flag/fix what matters.
 7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
 
+`make epub-test` builds a preview before every chapter is adopted: chapters
+missing from `src/hu/` come from the selected model's drafts (default
+`MODEL`, prompt version `VERSION`) into `out/book-test.epub`. It is read-only
+and does not count as a release gate; `make epub` stays strict.
+
 Drafts are keyed by model **and prompt version**. If you change
 `meta/translate-prompt.md` or `meta/style.md` in a way that changes output,
 bump `VERSION` (`make draft VERSION=p2 MODEL=...`) so old and new drafts do
@@ -196,7 +202,11 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 - **Build** uses `--resource-path=src/hu`; that is what makes `../images/…`
   resolve to `src/images/…` (pandoc resolves against the working directory,
   not the input file). Do not remove it. `--epub-cover-image meta/cover.jpg`,
-  `--toc --toc-depth=1`, metadata from `meta/meta.yaml`.
+  `--toc --toc-depth=1`, metadata from `meta/meta.yaml`. `book build --fill
+  MODEL` mixes adopted files with that model's drafts for chapters missing
+  from `src/hu`; structure is checked for both, and `--out` selects the
+  output. No staging directory is needed: the mixed paths are passed to
+  pandoc directly and `--resource-path` still points at `src/hu`.
 - **epubcheck is a hard gate**: `book build` exits non-zero if it reports
   errors (warnings are allowed).
 - **Chapter files** are named `NN-idref.md` (spine order): `06-ch01.md`,
