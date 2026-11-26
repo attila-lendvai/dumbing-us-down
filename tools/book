@@ -1051,6 +1051,7 @@ def cmd_compare(args):
             if mark:
                 meta += mark
             print(meta)
+            print(f"{dim}{'─' * width}{reset}")
             print(f"{dim}{green}EN{reset}")
             for line in wrap_text(en, width):
                 print(f"  {green}{line}{reset}")
