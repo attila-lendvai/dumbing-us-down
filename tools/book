@@ -961,6 +961,11 @@ def cmd_compare(args):
     dim = "\033[2m" if color else ""
     bold = "\033[1m" if color else ""
     reset = "\033[0m" if color else ""
+    grey = "\033[90m" if color else ""
+    green = "\033[32m" if color else ""
+    cyan = "\033[36m" if color else ""
+    magenta = "\033[35m" if color else ""
+    yellow = "\033[33m" if color else ""
     rev = load_review()
     labels = {"a": args.a, "b": args.b}
     confirmed = bool(args.merge)
@@ -1011,7 +1016,7 @@ def cmd_compare(args):
         n = max(len(en_blocks), len(a_blocks), len(b_blocks),
                 len(hu_raw or []))
         segs = segdata["chapters"][name]["segments"]
-        print(f"\n{bold}=== {name} · A={args.a} · B={args.b}{reset}")
+        ch_title = segdata["chapters"][name]["title"]
         i = 0
         while 0 <= i < n:
             hu_path = HU / f"{name}.md"
@@ -1035,15 +1040,26 @@ def cmd_compare(args):
                 elif i < len(b_raw) and hu_raw[i] == b_raw[i]:
                     mark = " · =B"
             kind = btype(en_blocks[i]) if i < len(en_blocks) else "?"
-            head = (f"{name} · block {i + 1}/{n} · {kind}"
-                    + (f" · {sid} · {st}" if sid else "")
-                    + (f" · picked:{picked}" if picked else "") + mark)
-            print(f"\n{bold}{head}{reset}")
-            print(f"{dim}EN{reset}")
+            print(f"\n{bold}{name} · {ch_title[:60]}{reset}")
+            meta = f"block {i + 1}/{n} · {kind}"
+            if sid:
+                status_color = (green if st == "reviewed" else
+                                yellow if st == "flagged" else dim)
+                meta += f" · {sid} · {status_color}{st}{reset}"
+            if picked:
+                meta += f" · picked:{picked}"
+            if mark:
+                meta += mark
+            print(meta)
+            print(f"{dim}{green}EN{reset}")
             for line in wrap_text(en, width):
-                print("  " + line)
+                print(f"  {green}{line}{reset}")
+            w = max(20, (width - 3) // 2)
+            a_name, b_name = args.a[:w - 2], args.b[:w - 2]
+            print(f"{cyan}A{reset} {a_name:<{w - 2}} │ "
+                  f"{magenta}B{reset} {b_name:<{w - 2}}")
             print(columns(a, b, width))
-            print(f"{dim}HU{reset}")
+            print(f"{bold}HU{reset}")
             if hu_raw is None:
                 print("  (még nincs elfogadva; az első a/b választás "
                       "létrehozza A-ból)")
@@ -1054,8 +1070,9 @@ def cmd_compare(args):
             if args.static:
                 i += 1
                 continue
-            print("\n[a] A  [b] B  [e] edit  [Enter/d] done+next  [n]ext  "
-                  "[p]rev  [u]ndo  [f]lag  [q]uit", flush=True)
+            print(f"\n{grey}[a] A  [b] B  [e] edit  [Enter/d] done+next  "
+                  f"[n]ext  [p]rev  [u]ndo  [f]lag  [q]uit{reset}",
+                  flush=True)
             raw_key = read_key()
             if raw_key == "quit":
                 print()
