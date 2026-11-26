@@ -129,10 +129,12 @@ Rules:
   `keep` stays in English, `open` means the term is not decided yet (choose
   the most natural Hungarian and report it in the sidecar, never leave English
   in the running text), and renderings after `avoid:` are forbidden.
-- If a recurring term is missing, choose the most natural established
-  Hungarian pedagogical term and write the candidate to the sidecar file
-  `OUTPUT + ".glossary"` (one line: `EN → HU — context`). Never put notes in
-  the chapter text.
+- A term counts as recurring if it occurs at least twice in the chapter or at
+  least three times across the book. If a recurring term is missing, choose the
+  most natural established Hungarian pedagogical term and write the candidate
+  to the sidecar file `OUTPUT + ".glossary"` (one line: `EN → HU — context`).
+  Do not record one-off words or phrases; a single occurrence needs no
+  book-wide consistency. Never put notes in the chapter text.
 - Keep the schooling/education distinction visible: `schooling` and
   `education` must not collapse into the same Hungarian word.
 - Proper names: keep original spelling; Hungarian name order is **not** used

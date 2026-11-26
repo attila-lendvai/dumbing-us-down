@@ -1573,6 +1573,10 @@ def parse_sidecar_line(line):
     return en, hu, ctx
 
 
+SIDECAR_MIN_CHAPTER = 2
+SIDECAR_MIN_BOOK = 3
+
+
 def cmd_terms_sidecars(args):
     found = {}
     files = sorted(DRAFTS.glob("*/*.md.glossary"))
@@ -1591,19 +1595,32 @@ def cmd_terms_sidecars(args):
     if not found:
         print("no candidate sidecars under drafts/")
         return
+    segdata = load_segments()
+    sources = {n: (EN / f"{n}.md").read_text(encoding="utf-8")
+               for n in segdata["chapters"]}
+    for r in found.values():
+        counts = [count_term(t, r["en"]) for t in sources.values()]
+        r["n_book"] = sum(counts)
+        r["n_chapter"] = max(counts) if counts else 0
+        r["recurring"] = r["n_chapter"] >= SIDECAR_MIN_CHAPTER \
+            or r["n_book"] >= SIDECAR_MIN_BOOK
     items = sorted(found.values(), key=lambda r: (-len(r["files"]), r["en"]))
-    print(f"{len(items)} candidate(s) from {len(files)} sidecar file(s)")
-    print(f"{'EN':38s} {'HU':38s} drafts")
+    recurring = [r for r in items if r["recurring"]]
+    print(f"{len(items)} candidate(s) from {len(files)} sidecar file(s); "
+          f"{len(recurring)} recurring, {len(items) - len(recurring)} one-off")
+    print(f"{'EN':38s} {'HU':38s} {'drafts':>6s} {'book':>5s} {'max':>4s}")
     for r in items:
+        mark = "" if r["recurring"] else "  one-off"
+        print(f"{r['en']:38s} {r['hu']:38s} {len(r['files']):6d} "
+              f"{r['n_book']:5d} {r['n_chapter']:4d}{mark}")
         ctx = next(iter(sorted(r["ctx"])), "")[:60]
-        print(f"{r['en']:38s} {r['hu']:38s} {len(r['files'])}")
         if ctx:
             print(f"    context: {ctx}")
     if args.append:
         rows = load_glossary()
         keys = glossary_keys(rows)
         new = []
-        for r in items:
+        for r in recurring:
             if key_present(r["en"], keys):
                 continue
             ctx = next(iter(sorted(r["ctx"])), "")[:80]
@@ -1612,14 +1629,18 @@ def cmd_terms_sidecars(args):
                         f"{', '.join(sorted(r['files']))}); {ctx}; added by "
                         f"book terms sidecars"))
         append_glossary(new)
-        print(f"\nappended {len(new)} candidate(s) as open")
+        skipped = len(items) - len(recurring)
+        print(f"\nappended {len(new)} candidate(s) as open"
+              + (f"; skipped {skipped} one-off(s)" if skipped else ""))
     if args.write:
         out = ["# Glossary candidates from draft sidecars", ""]
-        out.append("| English | Hungarian | drafts | context |")
-        out.append("|---|---|---|---|")
+        out.append("| English | Hungarian | drafts | book | max/ch | context |")
+        out.append("|---|---|---|---|---|---|")
         for r in items:
             ctx = "; ".join(sorted(r["ctx"]))[:160]
-            out.append(f"| {r['en']} | {r['hu']} | {len(r['files'])} | {ctx} |")
+            flag = "" if r["recurring"] else "one-off; "
+            out.append(f"| {r['en']} | {r['hu']} | {len(r['files'])} | "
+                       f"{r['n_book']} | {r['n_chapter']} | {flag}{ctx} |")
         Path(args.write).write_text("\n".join(out) + "\n", encoding="utf-8")
         print(f"wrote {args.write}")
 

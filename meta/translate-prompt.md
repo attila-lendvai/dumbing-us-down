@@ -44,10 +44,13 @@ nothing else:
    have no decided Hungarian term yet: translate them with the most natural
    established term and report the choice in the sidecar; never leave English
    in the running text. Never use a rendering listed after `avoid:`.
-5. **Missing terms.** If a recurring term is not in the glossary, choose the
-   most natural established Hungarian term and write the candidate to the
-   sidecar file `OUTPUT + ".glossary"` (one line: `EN → HU — context`). Never
-   put notes inside OUTPUT.
+5. **Missing terms.** A term counts as recurring if it occurs at least twice
+   in this chapter or at least three times across the book. If a recurring
+   term is not in the glossary, choose the most natural established Hungarian
+   term and write the candidate to the sidecar file
+   `OUTPUT + ".glossary"` (one line: `EN → HU — context`). Do not record
+   one-off words or phrases: a single occurrence needs no book-wide
+   consistency. Never put notes inside OUTPUT.
 6. **Quotations.** Translate quotations of people and texts. Keep English only
    where the text itself is about the English wording (etymology, a phrase
    being parsed, a slogan quoted as a slogan); in that case keep it in

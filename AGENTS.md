@@ -65,6 +65,10 @@ make lint [MODEL=...] [CH=...]    # footnote sources, doubled articles, placehol
 Phrases the n-gram extractor keeps suggesting that are not terminology go in
 `meta/glossary-ignore.txt`; `terms coverage` skips them.
 
+`terms sidecars` counts each candidate against the source and marks one-offs.
+A term is recurring if it occurs at least twice in one chapter or three times
+across the book; only those are appended to the glossary.
+
 Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
