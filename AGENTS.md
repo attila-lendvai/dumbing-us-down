@@ -18,7 +18,7 @@ Work in this clone, in place. Do **not** create a worktree (or a branch) per
 task or session; this local rule overrides the global AGENTS.md worktree
 instructions. The translation and review state in `src/hu/` and `state/` is
 shared, and the repository is small enough that parallel trees only cause
-drift. Commit finished work to `master`.
+drift. Commit finished work to `main`.
 
 ## Golden rules
 
