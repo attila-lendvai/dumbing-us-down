@@ -966,6 +966,7 @@ def cmd_compare(args):
     cyan = "\033[36m" if color else ""
     magenta = "\033[35m" if color else ""
     yellow = "\033[33m" if color else ""
+    red = "\033[31m" if color else ""
     rev = load_review()
     labels = {"a": args.a, "b": args.b}
     confirmed = bool(args.merge)
@@ -1018,6 +1019,10 @@ def cmd_compare(args):
         segs = segdata["chapters"][name]["segments"]
         ch_title = segdata["chapters"][name]["title"]
         i = 0
+        for idx, seg in enumerate(segs):
+            if rev["segments"].get(seg["id"], {}).get("status") != "reviewed":
+                i = idx
+                break
         while 0 <= i < n:
             hu_path = HU / f"{name}.md"
             if hu_path.exists():
@@ -1044,7 +1049,7 @@ def cmd_compare(args):
             meta = f"block {i + 1}/{n} · {kind}"
             if sid:
                 status_color = (green if st == "reviewed" else
-                                yellow if st == "flagged" else dim)
+                                red if st == "flagged" else yellow)
                 meta += f" · {sid} · {status_color}{st}{reset}"
             if picked:
                 meta += f" · picked:{picked}"
