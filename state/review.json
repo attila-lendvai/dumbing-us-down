@@ -1,5 +1,5 @@
 {
- "cursor": "05:004",
+ "cursor": "06:017",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -12,6 +12,93 @@
   "05:003": {
    "status": "reviewed",
    "ts": "2026-10-23T20:54:17"
+  },
+  "05:004": {
+   "status": "reviewed",
+   "ts": "2026-11-15T23:21:55"
+  },
+  "05:005": {
+   "status": "reviewed",
+   "ts": "2026-11-15T23:28:17"
+  },
+  "06:001": {
+   "status": "reviewed",
+   "ts": "2026-11-26T20:21:11"
+  },
+  "06:002": {
+   "status": "reviewed",
+   "ts": "2026-11-26T20:21:12"
+  },
+  "06:003": {
+   "status": "reviewed",
+   "ts": "2026-11-26T20:21:13"
+  },
+  "06:004": {
+   "status": "reviewed",
+   "ts": "2026-11-26T20:04:29"
+  },
+  "06:005": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-11-26T20:28:01"
+  },
+  "06:006": {
+   "status": "reviewed",
+   "ts": "2026-11-26T20:28:07"
+  },
+  "06:007": {
+   "status": "reviewed",
+   "ts": "2026-11-26T20:28:22"
+  },
+  "06:008": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-11-26T20:44:22"
+  },
+  "06:009": {
+   "status": "reviewed",
+   "ts": "2026-11-26T21:42:38"
+  },
+  "06:010": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-11-26T21:58:13"
+  },
+  "06:011": {
+   "status": "reviewed",
+   "ts": "2026-11-26T22:33:24"
+  },
+  "06:012": {
+   "status": "reviewed",
+   "ts": "2026-11-26T22:49:12"
+  },
+  "06:013": {
+   "status": "reviewed",
+   "ts": "2026-11-26T22:58:32"
+  },
+  "06:014": {
+   "status": "reviewed",
+   "ts": "2026-11-26T22:58:47"
+  },
+  "06:015": {
+   "status": "reviewed",
+   "ts": "2026-11-26T23:22:12"
+  },
+  "06:016": {
+   "status": "reviewed",
+   "ts": "2026-11-26T23:34:45"
+  },
+  "06:017": {
+   "status": "reviewed",
+   "ts": "2026-11-26T23:50:50"
+  }
+ },
+ "chapters": {
+  "06-ch01": {
+   "model": "opencode-go/gpt-6-luna",
+   "version": "p2",
+   "adopted": "2026-11-26T20:01:57",
+   "merged_with": "opencode-go/qwen4-max"
   }
  }
 }
