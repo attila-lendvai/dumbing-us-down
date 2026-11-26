@@ -937,6 +937,20 @@ def columns(a, b, width):
     return "\n".join(out)
 
 
+def raw_blocks(path):
+    text = Path(path).read_text(encoding="utf-8")
+    return [b.strip("\n") for b in re.split(r"\n\s*\n", text.strip())
+            if b.strip()]
+
+
+def write_blocks(path, blocks):
+    Path(path).write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+
+
+def is_ref_dir(d):
+    return Path(d).name.startswith("ref__")
+
+
 def cmd_compare(args):
     segdata = load_segments()
     a_dir = resolve_draft_dir(args.a, args.version)
@@ -944,40 +958,261 @@ def cmd_compare(args):
     chapters = resolve_chapters(segdata, args.chapters)
     width = min(120, shutil.get_terminal_size((120, 24)).columns)
     color = sys.stdout.isatty()
+    dim = "\033[2m" if color else ""
+    bold = "\033[1m" if color else ""
+    reset = "\033[0m" if color else ""
+    rev = load_review()
+    labels = {"a": args.a, "b": args.b}
+    confirmed = bool(args.merge)
+    undo = []
+    touched = set()
+    quit_all = False
+
+    def confirm(msg):
+        nonlocal confirmed
+        if confirmed:
+            return True
+        try:
+            answer = input(msg + " [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return False
+        confirmed = answer in ("y", "yes", "1")
+        return confirmed
+
+    def ref_guard(side):
+        d = a_dir if side == "a" else b_dir
+        if is_ref_dir(d) and not args.allow_ref:
+            print(f"{labels[side]} is an imported translation; "
+                  f"picking from it needs --allow-ref", flush=True)
+            return False
+        return True
 
     for name in chapters:
+        if quit_all:
+            break
         en_blocks = parse_file(EN / f"{name}.md")
-        a_blocks = chapter_blocks(a_dir / f"{name}.md")
-        b_blocks = chapter_blocks(b_dir / f"{name}.md")
+        a_path = a_dir / f"{name}.md"
+        b_path = b_dir / f"{name}.md"
+        a_blocks = chapter_blocks(a_path)
+        b_blocks = chapter_blocks(b_path)
         if a_blocks is None or b_blocks is None:
-            warn(f"{name}: missing draft in {a_dir if a_blocks is None else b_dir}")
+            warn(f"{name}: missing draft in "
+                 f"{a_dir if a_blocks is None else b_dir}")
             continue
-        n = max(len(en_blocks), len(a_blocks), len(b_blocks))
+        a_raw = raw_blocks(a_path)
+        b_raw = raw_blocks(b_path)
+        hu_path = HU / f"{name}.md"
+        hu_blocks = chapter_blocks(hu_path)
+        hu_raw = raw_blocks(hu_path) if hu_blocks is not None else None
+        hu_mtime = hu_path.stat().st_mtime_ns if hu_path.exists() else None
+        if hu_raw is not None and len(hu_raw) != len(en_blocks):
+            warn(f"{name}: {len(hu_raw)} adopted block(s) vs "
+                 f"{len(en_blocks)} source block(s)")
+        n = max(len(en_blocks), len(a_blocks), len(b_blocks),
+                len(hu_raw or []))
+        segs = segdata["chapters"][name]["segments"]
+        print(f"\n{bold}=== {name} · A={args.a} · B={args.b}{reset}")
         i = 0
-        while i < n:
+        while 0 <= i < n:
+            hu_path = HU / f"{name}.md"
+            if hu_path.exists():
+                mtime = hu_path.stat().st_mtime_ns
+                if mtime != hu_mtime:
+                    hu_blocks = chapter_blocks(hu_path)
+                    hu_raw = raw_blocks(hu_path)
+                    hu_mtime = mtime
             en = r_block(en_blocks[i]) if i < len(en_blocks) else "(nincs)"
             a = r_block(a_blocks[i]) if i < len(a_blocks) else "(nincs)"
             b = r_block(b_blocks[i]) if i < len(b_blocks) else "(nincs)"
-            head = f"{name} · block {i + 1}/{n} · {btype(en_blocks[i]) if i < len(en_blocks) else '?'}"
-            if color:
-                print(f"\n\033[1m{head}\033[0m")
-                print("\033[2mEN\033[0m")
-            else:
-                print(f"\n{head}\nEN")
+            sid = segs[i]["id"] if i < len(segs) else None
+            st = (rev["segments"].get(sid, {}).get("status", "drafted")
+                  if sid else "-")
+            picked = rev["segments"].get(sid, {}).get("picked") if sid else None
+            mark = ""
+            if hu_raw is not None and i < len(hu_raw):
+                if i < len(a_raw) and hu_raw[i] == a_raw[i]:
+                    mark = " · =A"
+                elif i < len(b_raw) and hu_raw[i] == b_raw[i]:
+                    mark = " · =B"
+            kind = btype(en_blocks[i]) if i < len(en_blocks) else "?"
+            head = (f"{name} · block {i + 1}/{n} · {kind}"
+                    + (f" · {sid} · {st}" if sid else "")
+                    + (f" · picked:{picked}" if picked else "") + mark)
+            print(f"\n{bold}{head}{reset}")
+            print(f"{dim}EN{reset}")
             for line in wrap_text(en, width):
                 print("  " + line)
             print(columns(a, b, width))
+            print(f"{dim}HU{reset}")
+            if hu_raw is None:
+                print("  (még nincs elfogadva; az első a/b választás "
+                      "létrehozza A-ból)")
+            else:
+                hu = r_block(hu_blocks[i]) if i < len(hu_blocks) else "(nincs)"
+                for line in wrap_text(hu, width):
+                    print("  " + line)
             if args.static:
                 i += 1
                 continue
+            print("\n[a] A  [b] B  [e] edit  [Enter/d] done+next  [n]ext  "
+                  "[p]rev  [u]ndo  [f]lag  [q]uit", flush=True)
             try:
-                cmd = input("[Enter/n]ext  [p]rev  [q]uit > ").strip()
+                cmd = input("> ").strip()
             except (EOFError, KeyboardInterrupt):
                 print()
-                return
-            if cmd == "q":
-                return
-            i += -1 if cmd == "p" else 1
+                quit_all = True
+                break
+            key, _, rest = cmd.partition(" ")
+            if key == "q":
+                quit_all = True
+                break
+            if key in ("a", "b"):
+                if not ref_guard(key):
+                    continue
+                src_raw = a_raw if key == "a" else b_raw
+                if i >= len(src_raw):
+                    print(f"block {i + 1} missing in {labels[key]}")
+                    continue
+                if (sid and not args.force
+                        and rev["segments"].get(sid, {}).get("status")
+                        in ("reviewed", "flagged")):
+                    print(f"{sid} is {st}; picking would overwrite it "
+                          f"(use --force)")
+                    continue
+                if hu_raw is None:
+                    if is_ref_dir(a_dir) and not args.allow_ref:
+                        print("base A is an imported translation; "
+                              "use --allow-ref or swap A and B")
+                        continue
+                    if not confirm(f"create {HU.name}/{name}.md "
+                                   f"from {labels['a']}?"):
+                        continue
+                    HU.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(a_path, hu_path)
+                    rev.setdefault("chapters", {})[name] = {
+                        "model": args.a, "version": args.version,
+                        "adopted": now(), "merged_with": args.b}
+                    save_review(rev)
+                    hu_blocks = chapter_blocks(hu_path)
+                    hu_raw = raw_blocks(hu_path)
+                    hu_mtime = hu_path.stat().st_mtime_ns
+                new = src_raw[i]
+                if hu_raw[i] == new:
+                    print(f"block {i + 1} already equals {key.upper()}")
+                    continue
+                undo.append((name, i, hu_raw[i]))
+                hu_raw[i] = new
+                write_blocks(hu_path, hu_raw)
+                hu_blocks = chapter_blocks(hu_path)
+                hu_mtime = hu_path.stat().st_mtime_ns
+                touched.add(name)
+                if sid:
+                    rev["segments"].setdefault(sid, {})["picked"] = key
+                    save_review(rev)
+                print(f"block {i + 1} ← {key.upper()} ({labels[key]})")
+            elif key in ("d", ""):
+                if not sid:
+                    print("no segment on this block")
+                    continue
+                if hu_raw is None:
+                    print("nothing adopted yet; pick a or b first")
+                    continue
+                rev["segments"][sid] = {
+                    **rev["segments"].get(sid, {}),
+                    "status": "reviewed", "ts": now()}
+                rev["cursor"] = sid
+                save_review(rev)
+                i += 1
+            elif key == "n":
+                i += 1
+            elif key == "p":
+                i -= 1
+            elif key == "e":
+                if hu_raw is None:
+                    print("nothing adopted yet; pick a or b first")
+                    continue
+                if (sid and not args.force
+                        and rev["segments"].get(sid, {}).get("status")
+                        in ("reviewed", "flagged")):
+                    print(f"{sid} is {st}; editing it needs --force")
+                    continue
+                editor = os.environ.get("EDITOR") or "vi"
+                import tempfile
+                with tempfile.NamedTemporaryFile(
+                        "w+", suffix=".md", delete=False,
+                        encoding="utf-8") as fh:
+                    fh.write(hu_raw[i] + "\n")
+                    tmp = fh.name
+                try:
+                    subprocess.call([editor, tmp])
+                    new = Path(tmp).read_text(encoding="utf-8").strip()
+                finally:
+                    os.unlink(tmp)
+                if not new:
+                    print("empty block; ignored")
+                    continue
+                if re.search(r"\n\s*\n", new):
+                    print("the block must stay one block (blank line found); "
+                          "ignored")
+                    continue
+                undo.append((name, i, hu_raw[i]))
+                hu_raw[i] = new
+                write_blocks(hu_path, hu_raw)
+                hu_blocks = chapter_blocks(hu_path)
+                hu_mtime = hu_path.stat().st_mtime_ns
+                touched.add(name)
+                if sid:
+                    entry = rev["segments"].setdefault(sid, {})
+                    entry["picked"] = "edit"
+                    entry["ts"] = now()
+                    save_review(rev)
+                print("block updated")
+            elif key == "u":
+                if not undo:
+                    print("nothing to undo")
+                    continue
+                u_name, u_idx, old = undo.pop()
+                p = HU / f"{u_name}.md"
+                blocks = raw_blocks(p)
+                if u_idx >= len(blocks):
+                    print("cannot undo: block is gone")
+                    continue
+                blocks[u_idx] = old
+                write_blocks(p, blocks)
+                touched.add(u_name)
+                u_segs = segdata["chapters"][u_name]["segments"]
+                if u_idx < len(u_segs):
+                    entry = rev["segments"].get(u_segs[u_idx]["id"])
+                    if entry:
+                        entry.pop("picked", None)
+                        save_review(rev)
+                print(f"undid {u_name} block {u_idx + 1}")
+                if u_name == name:
+                    hu_raw = blocks
+                    hu_blocks = chapter_blocks(p)
+                    hu_mtime = p.stat().st_mtime_ns
+            elif key == "f":
+                if not sid:
+                    print("no segment on this block")
+                    continue
+                note = rest
+                if not note:
+                    try:
+                        note = input("note: ").strip()
+                    except (EOFError, KeyboardInterrupt):
+                        note = ""
+                rev["segments"][sid] = {
+                    "status": "flagged", "note": note, "ts": now()}
+                rev["cursor"] = sid
+                save_review(rev)
+                i += 1
+            else:
+                print("unknown key")
+
+    for name in sorted(touched):
+        ok, msg = check_chapter(EN / f"{name}.md", HU / f"{name}.md")
+        print(("✓ " if ok else "✗ ") + name
+              + ("" if ok else f": {msg}"))
 
 
 # ---------------------------------------------------------------- adopt
@@ -2148,6 +2383,12 @@ def main():
     p.add_argument("chapters", nargs="*")
     p.add_argument("--version", default="p1")
     p.add_argument("--static", action="store_true")
+    p.add_argument("--merge", "-y", action="store_true",
+                   help="do not ask before the first write to src/hu")
+    p.add_argument("--force", action="store_true",
+                   help="allow picking/editing reviewed segments")
+    p.add_argument("--allow-ref", action="store_true",
+                   help="allow picking from an imported translation")
     p.set_defaults(func=cmd_compare)
 
     p = sub.add_parser("adopt")

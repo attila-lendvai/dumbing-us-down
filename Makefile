@@ -7,6 +7,9 @@ VERSION ?= p2
 A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
+MERGE ?=
+FORCE ?=
+ALLOW_REF ?=
 
 .PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check lint help
 
@@ -14,7 +17,7 @@ help:
 	@echo "make extract              extract english.epub -> src/en + segments"
 	@echo "make reindex              rebuild state/segments.json from src/en"
 	@echo "make draft MODEL=...      translate missing chapters into drafts/"
-	@echo "make compare A=... B=...  side-by-side terminal comparison"
+	@echo "make compare A=... B=...  side-by-side; MERGE=1 to pick blocks into src/hu"
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"
 	@echo "make scan                 consistency report -> state/scan.md"
@@ -42,7 +45,8 @@ draft:
 	MODEL=$(MODEL) PROMPT_VERSION=$(VERSION) ./tools/draft.sh $(CH)
 
 compare:
-	./tools/book compare $(A) $(B) $(CH) --version $(VERSION)
+	./tools/book compare $(A) $(B) $(CH) --version $(VERSION) \
+		$(if $(MERGE),--merge) $(if $(FORCE),--force) $(if $(ALLOW_REF),--allow-ref)
 
 adopt:
 	./tools/book adopt $(MODEL) $(CH) --version $(VERSION)

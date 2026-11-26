@@ -74,6 +74,11 @@ Useful flags:
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
 - `book review --status | --done ID | --flag ID --note "note" | --reset ID`
 - `book compare A B --static` — print everything, no paging
+- `book compare A B --merge` — pick blocks from A/B into `src/hu`: `a`/`b`
+  place the block, `e` edits just that block, `d` marks it reviewed and
+  advances; the first write asks for confirmation (`--merge` skips it).
+  `--force` overwrites reviewed segments; `--allow-ref` permits picking from
+  an imported translation (refused by default).
 - `book adopt MODEL --version p2` — adopt a newer prompt version
 
 `opencode models` lists valid ids. Defaults live in the `Makefile`.
