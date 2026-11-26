@@ -972,11 +972,11 @@ def cmd_compare(args):
         nonlocal confirmed
         if confirmed:
             return True
-        try:
-            answer = input(msg + " [y/N] ").strip().lower()
-        except (EOFError, KeyboardInterrupt):
-            return False
-        confirmed = answer in ("y", "yes", "1")
+        print(msg + " [y/N] ", end="", flush=True)
+        answer = read_key()
+        print()
+        if answer in ("y", "Y", "yes"):
+            confirmed = True
         return confirmed
 
     def ref_guard(side):
@@ -1056,13 +1056,20 @@ def cmd_compare(args):
                 continue
             print("\n[a] A  [b] B  [e] edit  [Enter/d] done+next  [n]ext  "
                   "[p]rev  [u]ndo  [f]lag  [q]uit", flush=True)
-            try:
-                cmd = input("> ").strip()
-            except (EOFError, KeyboardInterrupt):
+            raw_key = read_key()
+            if raw_key == "quit":
                 print()
                 quit_all = True
                 break
-            key, _, rest = cmd.partition(" ")
+            if raw_key == "next":
+                raw_key = "n"
+            elif raw_key == "prev":
+                raw_key = "p"
+            elif raw_key == "done":
+                raw_key = "d"
+            elif raw_key == "esc":
+                continue
+            key, _, rest = raw_key.partition(" ")
             if key == "q":
                 quit_all = True
                 break
@@ -1110,7 +1117,7 @@ def cmd_compare(args):
                     rev["segments"].setdefault(sid, {})["picked"] = key
                     save_review(rev)
                 print(f"block {i + 1} ← {key.upper()} ({labels[key]})")
-            elif key in ("d", ""):
+            elif key == "d":
                 if not sid:
                     print("no segment on this block")
                     continue
