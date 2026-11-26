@@ -1084,11 +1084,9 @@ def cmd_compare(args):
                 print()
                 quit_all = True
                 break
-            if raw_key == "next":
-                raw_key = "n"
-            elif raw_key == "prev":
-                raw_key = "p"
-            elif raw_key == "done":
+            if raw_key in ("next", "prev"):
+                continue
+            if raw_key == "done":
                 raw_key = "d"
             elif raw_key == "esc":
                 continue
