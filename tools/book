@@ -665,14 +665,36 @@ REVIEW_HELP = """\
 """
 
 
+def read_line(prompt=""):
+    """Read one line of free text; None on end of input or Ctrl-C.
+
+    Reads bytes because a lone invalid byte must not abort an interactive
+    session: without IUTF8 the tty erase key removes a single byte of a
+    multibyte character, leaving a fragment behind.  Such fragments are
+    dropped, since they are the remains of a character the user deleted.
+    """
+    if prompt:
+        print(prompt, end="", flush=True)
+    try:
+        raw = sys.stdin.buffer.readline()
+    except KeyboardInterrupt:
+        return None
+    if not raw:
+        return None
+    text = raw.decode("utf-8", "replace")
+    if "\ufffd" in text:
+        text = text.replace("\ufffd", "")
+        print("(invalid UTF-8 bytes in the input were ignored)")
+    return text.strip()
+
+
 def read_key():
     """Read one keypress without requiring Enter (arrow keys supported)."""
     if not sys.stdin.isatty():
-        try:
-            line = input()
-        except (EOFError, KeyboardInterrupt):
+        line = read_line()
+        if line is None:
             return "quit"
-        return line.strip() or "done"
+        return line or "done"
     import select
     import termios
     import tty
@@ -700,6 +722,10 @@ def read_key():
             return "quit"
         return ch
     finally:
+        # Canonical mode erases whole characters only with IUTF8; without
+        # it a backspace over an accented character leaves a broken byte.
+        if hasattr(termios, "IUTF8"):
+            old[0] |= termios.IUTF8
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
@@ -826,12 +852,9 @@ def cmd_review(args):
         elif key in ("p", "prev"):
             i -= 1
         elif key == "f" or key.startswith("f "):
-            try:
-                note = key[1:].strip() if key.startswith("f ") else ""
-                if not note:
-                    note = input("note: ").strip()
-            except (EOFError, KeyboardInterrupt):
-                note = ""
+            note = key[1:].strip() if key.startswith("f ") else ""
+            if not note:
+                note = read_line("note: ") or ""
             rev["segments"][sid] = {"status": "flagged", "note": note,
                                     "ts": now()}
             i += 1
@@ -841,11 +864,8 @@ def cmd_review(args):
         elif key in ("g",) or key.startswith("g "):
             target = key[1:].strip() if key.startswith("g ") else ""
             if not target:
-                try:
-                    target = input("segment id (05:003, or 003 for this "
-                                   "chapter): ").strip()
-                except (EOFError, KeyboardInterrupt):
-                    target = ""
+                target = (read_line("segment id (05:003, or 003 for this "
+                                    "chapter): ") or "")
             sid2 = normalize_segment_id(target, u["chapter"]) if target else None
             if sid2 in by_id:
                 i = by_id[sid2]
@@ -1226,10 +1246,7 @@ def cmd_compare(args):
                     continue
                 note = rest
                 if not note:
-                    try:
-                        note = input("note: ").strip()
-                    except (EOFError, KeyboardInterrupt):
-                        note = ""
+                    note = read_line("note: ") or ""
                 rev["segments"][sid] = {
                     "status": "flagged", "note": note, "ts": now()}
                 rev["cursor"] = sid
