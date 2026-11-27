@@ -195,7 +195,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   (`out/dumbing-us-down-gatto-hu.epub` and `…-hu-bilingual.epub`) exist (a
   `-draft` name means unreviewed segments). It then creates a release titled
   after the tag and attaches the two EPUBs plus their `.sha256` files.
-- `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 4.2.6. Epubcheck
+- `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 5.4.0. Epubcheck
   is invoked through `java -jar`, which avoids broken distro wrappers.
 - Drafts are gitignored, so CI cannot fill missing chapters; releases need
   every chapter committed in `src/hu/` and all segments reviewed in
@@ -283,7 +283,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   respected via `shutil.get_terminal_size`.
 - `sudo` is passwordless **only** for `/usr/bin/apt-get`, `/usr/bin/apt`,
   `/usr/bin/dpkg` (`/etc/sudoers.d/alendvai`). Everything else asks for a
-  password. Tools installed: pandoc 3.7.0.2, EPUBCheck 4.2.6, OpenJDK 25.
+  password. Tools installed: pandoc 3.7.0.2, EPUBCheck 5.4.0, OpenJDK 25.
 
 ## Current state (2026-10-23)
 

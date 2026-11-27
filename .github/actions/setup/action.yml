@@ -28,7 +28,7 @@ runs:
     - name: Install epubcheck
       shell: bash
       env:
-        EPUBCHECK_VERSION: 4.2.6
+        EPUBCHECK_VERSION: 5.4.0
       run: |
         set -euo pipefail
         zip="$RUNNER_TEMP/epubcheck.zip"
