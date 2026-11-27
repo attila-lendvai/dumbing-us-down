@@ -8,7 +8,7 @@ Subcommands:
   review    interactive segment review (or --status/--done/--flag/--reset)
   compare   terminal side-by-side of two drafts, segment by segment
   adopt     copy a draft into src/hu (refuses chapters with reviewed segments)
-  build     check + pandoc + epubcheck
+  build     check + pandoc + epubcheck (Hungarian and bilingual EPUBs)
 """
 import argparse
 import hashlib
@@ -1286,6 +1286,100 @@ def unreviewed_segments(segdata, rev):
     return unreviewed, total
 
 
+def ast_div(classes, blocks, lang=None):
+    attrs = [["lang", lang]] if lang else []
+    return {"t": "Div", "c": [["", classes, attrs], blocks]}
+
+
+def image_only(block):
+    """Image targets when the block is nothing but images, else None."""
+    if block["t"] != "Para":
+        return None
+    inlines = [i for i in block["c"] if i["t"] not in ("Space", "SoftBreak")]
+    if not inlines or any(i["t"] != "Image" for i in inlines):
+        return None
+    return [i["c"][2][0] for i in inlines]
+
+
+def pair_blocks(en, hu, order="en-hu"):
+    """Interleave source and translation blocks into styled pairs."""
+    if len(en) != len(hu):
+        die(f"block count {len(en)} (en) vs {len(hu)} (hu)")
+    first, second = ("en", "hu") if order == "en-hu" else ("hu", "en")
+    out = []
+    for e, h in zip(en, hu):
+        if e["t"] == "Header" and h["t"] == "Header":
+            # The Hungarian heading stays the real heading so the table of
+            # contents and the split points stay Hungarian. Drop the id that
+            # pandoc generated per file: ids must be deduplicated across the
+            # whole book, which only the final pandoc run can do.
+            out.append({"t": "Header", "c": [h["c"][0], ["", [], []], h["c"][2]]})
+            if r_inlines(e["c"][2]) != r_inlines(h["c"][2]):
+                out.append(ast_div(["orig-title"],
+                                   [{"t": "Para", "c": e["c"][2]}], "en"))
+            continue
+        if e["t"] == "HorizontalRule" and h["t"] == "HorizontalRule":
+            out.append(h)
+            continue
+        e_img, h_img = image_only(e), image_only(h)
+        if e_img is not None and e_img == h_img:
+            out.append(ast_div(["pair", "figure-pair"],
+                               [ast_div(["en"], [e], "en")]))
+            continue
+        a, b = (e, h) if first == "en" else (h, e)
+        out.append(ast_div(["pair"], [ast_div([first], [a], first),
+                                      ast_div([second], [b], second)]))
+    return out
+
+
+def write_bilingual_chapters(chapters, sources, order):
+    """Write one pandoc JSON chapter per source chapter into out/bilingual."""
+    outdir = OUT / "bilingual"
+    outdir.mkdir(parents=True, exist_ok=True)
+    files = []
+    for name in chapters:
+        en_doc = pandoc_json((EN / f"{name}.md").read_text(encoding="utf-8"))
+        hu_doc = pandoc_json(Path(sources[name]).read_text(encoding="utf-8"))
+        en_doc["meta"] = {}
+        en_doc["blocks"] = pair_blocks(en_doc["blocks"], hu_doc["blocks"], order)
+        path = outdir / f"{name}.json"
+        path.write_text(json.dumps(en_doc, ensure_ascii=False),
+                        encoding="utf-8")
+        files.append(str(path))
+    return files
+
+
+def run_epubcheck(path):
+    epubcheck = shutil.which("epubcheck")
+    if not epubcheck:
+        warn("epubcheck not installed; skipping validation")
+        return
+    print("\nepubcheck:", flush=True)
+    if subprocess.run([epubcheck, str(path)]).returncode:
+        die("epubcheck reported errors", 1)
+
+
+def build_bilingual(chapters, sources, out, layout, order):
+    css = META / f"bilingual-{layout}.css"
+    meta = META / "meta-bilingual.yaml"
+    for path in (css, meta):
+        if not path.exists():
+            die(f"{path.relative_to(ROOT)} missing")
+    files = write_bilingual_chapters(chapters, sources, order)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [PANDOC, "-f", "json", "--metadata-file", str(meta),
+           "--toc", "--toc-depth=1", "--css", str(css),
+           f"--resource-path={HU}", "-o", str(out)]
+    if (META / "cover.jpg").exists():
+        cmd += ["--epub-cover-image", str(META / "cover.jpg")]
+    cmd += files
+    print("\nrunning:", " ".join(cmd), flush=True)
+    if subprocess.run(cmd).returncode:
+        die("pandoc bilingual build failed")
+    print(f"wrote {out} ({out.stat().st_size // 1024} KiB)")
+    run_epubcheck(out)
+
+
 def cmd_build(args):
     segdata = load_segments()
     chapters = sorted(segdata["chapters"])
@@ -1323,11 +1417,13 @@ def cmd_build(args):
         die("meta/meta.yaml missing")
     rev = load_review()
     unreviewed, total = unreviewed_segments(segdata, rev)
+    suffix = "-draft" if unreviewed else ""
     if args.out:
         out = Path(args.out)
+        bout = out.with_name(f"{out.stem}-bilingual{out.suffix}")
     else:
-        suffix = "-draft" if unreviewed else ""
         out = OUT / f"{EPUB_BASENAME}{suffix}.epub"
+        bout = OUT / f"{EPUB_BASENAME}-bilingual{suffix}.epub"
     out.parent.mkdir(parents=True, exist_ok=True)
     if unreviewed:
         warn(f"{unreviewed} of {total} segment(s) not reviewed; "
@@ -1348,14 +1444,10 @@ def cmd_build(args):
     if p.returncode:
         die("pandoc build failed")
     print(f"wrote {out} ({out.stat().st_size // 1024} KiB)")
-    epubcheck = shutil.which("epubcheck")
-    if epubcheck:
-        print("\nepubcheck:", flush=True)
-        rc = subprocess.run([epubcheck, str(out)]).returncode
-        if rc:
-            die("epubcheck reported errors", rc)
-    else:
-        warn("epubcheck not installed; skipping validation")
+    run_epubcheck(out)
+    if args.no_bilingual:
+        return
+    build_bilingual(chapters, sources, bout, args.layout, args.order)
 
 
 # ---------------------------------------------------------------- refs
@@ -2474,7 +2566,14 @@ def main():
     p.add_argument("--version", default="p1")
     p.add_argument("--out", "-o", metavar="PATH",
                    help="output EPUB "
-                        f"(default: {EPUB_BASENAME}[-draft].epub)")
+                        f"(default: {EPUB_BASENAME}[-draft].epub); the "
+                        "bilingual file gets a -bilingual suffix")
+    p.add_argument("--layout", choices=["stack", "columns"], default="stack",
+                   help="bilingual layout (default: stack)")
+    p.add_argument("--order", choices=["en-hu", "hu-en"], default="en-hu",
+                   help="pair order in the bilingual edition (default: en-hu)")
+    p.add_argument("--no-bilingual", action="store_true",
+                   help="build only the Hungarian EPUB")
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("lint", help="check drafts for structural slips")

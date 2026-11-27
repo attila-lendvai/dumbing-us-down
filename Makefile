@@ -4,6 +4,7 @@ SHELL := /bin/bash
 # `opencode run -m <id> "Reply OK"` is a quick way to check a provider.
 MODEL ?= opencode-go/gpt-6-luna
 VERSION ?= p2
+LAYOUT ?= stack
 A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
@@ -21,8 +22,9 @@ help:
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"
 	@echo "make scan                 consistency report -> state/scan.md"
-	@echo "make epub                 build; -draft suffix until all reviewed"
-	@echo "make epub-test            build with drafts filling unadopted chapters"
+	@echo "make epub                 build Hungarian + bilingual EPUBs (-draft until reviewed)"
+	@echo "make epub-test            same, filling unadopted chapters from drafts"
+	@echo "                          LAYOUT=columns for side-by-side blocks"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
 	@echo "make refs-check           verify import provenance and hashes"
@@ -59,10 +61,10 @@ scan:
 	MODEL=$(MODEL) ./tools/scan.sh
 
 epub:
-	./tools/book build
+	./tools/book build --layout $(LAYOUT)
 
 epub-test:
-	./tools/book build --fill $(MODEL) --version $(VERSION)
+	./tools/book build --fill $(MODEL) --version $(VERSION) --layout $(LAYOUT)
 
 refs:
 	./tools/book refs

@@ -1,0 +1,57 @@
+/* Bilingual edition, side-by-side layout: every pair is a flex row. Readers
+   without flex support, and narrow screens, fall back to the staggered view
+   because the cells then render as ordinary blocks. */
+
+body {
+  hyphens: auto;
+}
+
+div.pair {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 1em 0;
+}
+
+div.pair > div {
+  flex: 1 1 45%;
+  width: 45%;
+  min-width: 0;
+  font-size: 0.95em;
+}
+
+div.pair > div.en {
+  color: #444;
+  border-right: 1px solid #e2e2e2;
+  padding-right: 0.8em;
+}
+
+div.pair > div.hu {
+  padding-left: 0.8em;
+}
+
+div.pair > div > :last-child {
+  margin-bottom: 0;
+}
+
+div.orig-title {
+  font-size: 0.85em;
+  color: #666;
+  margin: -0.3em 0 0.9em 0;
+}
+
+div.orig-title p {
+  margin: 0;
+}
+
+/* Figures are single-sided, so they take the full width. */
+div.figure-pair {
+  display: block;
+  text-align: center;
+}
+
+div.figure-pair > div {
+  flex: none;
+  width: auto;
+  border: none;
+  padding: 0;
+}

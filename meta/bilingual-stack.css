@@ -1,0 +1,43 @@
+/* Bilingual edition, staggered layout: every source block sits above its
+   translation. The English side is visually secondary: slightly smaller,
+   muted, and tied to its Hungarian paragraph with a left rule. */
+
+body {
+  hyphens: auto;
+}
+
+div.pair {
+  margin: 0 0 1em 0;
+}
+
+div.pair > div {
+  margin: 0 0 0.35em 0;
+}
+
+div.pair > div.en {
+  font-size: 0.9em;
+  color: #444;
+  border-left: 3px solid #d8d8d8;
+  padding-left: 0.7em;
+  break-after: avoid;
+}
+
+div.pair > div > :last-child {
+  margin-bottom: 0;
+}
+
+/* The original heading under the translated one, when the wording differs. */
+div.orig-title {
+  font-size: 0.85em;
+  color: #666;
+  margin: -0.3em 0 0.9em 0;
+}
+
+div.orig-title p {
+  margin: 0;
+}
+
+/* Images and other single-sided figures are not paired. */
+div.figure-pair {
+  text-align: center;
+}

@@ -28,13 +28,16 @@ make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor C
 make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
 make review                          # interactive paragraph review
 make scan                            # glossary/consistency report
-make epub                            # final, or -draft until all reviewed
+make epub                            # Hungarian + bilingual; -draft until reviewed
 make epub-test                       # preview build, drafts fill unadopted chapters
 ```
 
-`make epub` needs every chapter adopted. It writes
-`out/dumbing-us-down-gatto-hu.epub` once every segment is reviewed, and
-`out/dumbing-us-down-gatto-hu-draft.epub` while any segment is unreviewed.
+`make epub` needs every chapter adopted. It writes two EPUBs: the Hungarian
+edition (`out/dumbing-us-down-gatto-hu.epub`) and a bilingual one
+(`out/dumbing-us-down-gatto-hu-bilingual.epub`) that shows every English
+block above its Hungarian translation. Both get a `-draft` suffix while any
+segment is unreviewed. `LAYOUT=columns make epub` puts each pair side by side
+instead of stacked; readers without flex support fall back to the stack.
 While chapters are still being translated or reviewed, `make epub-test` fills
 the holes from the selected model's drafts; it never modifies `src/hu/` or
 the review state.

@@ -44,30 +44,31 @@ jobs:
       - name: Build EPUB
         run: make epub
 
-      - name: Require a fully reviewed build
+      - name: Require fully reviewed builds
         run: |
           set -euo pipefail
-          final=out/dumbing-us-down-gatto-hu.epub
-          draft=out/dumbing-us-down-gatto-hu-draft.epub
-          if [ ! -f "$final" ]; then
-            echo "::error::not a final EPUB; unreviewed segments remain"
-            if [ -f "$draft" ]; then
-              echo "draft build: $draft"
+          mono=out/dumbing-us-down-gatto-hu.epub
+          bi=out/dumbing-us-down-gatto-hu-bilingual.epub
+          for f in "$mono" "$bi"; do
+            if [ ! -f "$f" ]; then
+              echo "::error::missing final EPUB: $f (unreviewed segments remain)"
+              ls -1 out/*.epub 2>/dev/null || true
+              ./tools/book status | tail -3
+              exit 1
             fi
-            ./tools/book status | tail -3
-            exit 1
-          fi
-          (cd out && sha256sum "$(basename "$final")" \
-            > "$(basename "$final").sha256")
+            (cd out && sha256sum "$(basename "$f")" \
+              > "$(basename "$f").sha256")
+          done
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          final=out/dumbing-us-down-gatto-hu.epub
+          mono=out/dumbing-us-down-gatto-hu.epub
+          bi=out/dumbing-us-down-gatto-hu-bilingual.epub
           gh release create "$GITHUB_REF_NAME" \
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
-            "$final" "$final.sha256"
+            "$mono" "$mono.sha256" "$bi" "$bi.sha256"
