@@ -133,6 +133,27 @@ ask for a line of input. Review progress and the cursor live in
 Non-interactive: `book review --status`, `--done ID`, `--flag ID --note "note"`,
 `--reset ID`.
 
+## CI and releases
+
+GitHub Actions runs two workflows:
+
+- **CI** (pushes to `main`, pull requests): regenerates the gitignored images
+  and cover from `english.epub`, verifies that `src/en/` is unchanged, checks
+  the adopted chapters, and builds the EPUB as a workflow artifact once every
+  chapter is adopted. The artifact can be a `-draft` build.
+- **Release** (push of a `YYYY-MM-DD` tag): builds the EPUB and publishes it
+  as a release named after the tag, with a `.sha256` checksum.
+
+A release requires every chapter to be adopted in `src/hu/` and every segment
+to be reviewed. Otherwise the build is named `…-draft.epub` and the workflow
+fails without publishing.
+
+```bash
+tag="$(TZ=Europe/Budapest date +%F)"
+git tag -a "$tag" -m "$tag"
+git push origin "$tag"
+```
+
 ## Before translating
 
 1. Curate `meta/glossary.md` — it is binding for the model. Keep the

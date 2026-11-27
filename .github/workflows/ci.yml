@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  book:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Regenerate assets and verify frozen sources
+        run: |
+          set -euo pipefail
+          ./tools/book extract english.epub --force
+          git diff --exit-code -- src/en
+
+      - name: Check adopted chapters
+        run: make check
+
+      - name: Build EPUB when every chapter is adopted
+        id: build
+        run: |
+          set -euo pipefail
+          adopted=$(find src/hu -maxdepth 1 -name '*.md' | wc -l)
+          total=$(find src/en -maxdepth 1 -name '*.md' | wc -l)
+          if [ "$adopted" -eq "$total" ]; then
+            make epub
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$adopted/$total chapters adopted; skipping EPUB build"
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload EPUB artifact
+        if: steps.build.outputs.built == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: epub
+          path: out/dumbing-us-down-gatto-hu*.epub
+          if-no-files-found: error
+          retention-days: 30

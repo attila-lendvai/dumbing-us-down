@@ -181,6 +181,23 @@ Drafts are keyed by model **and prompt version**. If you change
 bump `VERSION` (`make draft VERSION=p2 MODEL=...`) so old and new drafts do
 not mix. `FORCE=1 make draft …` re-drafts existing files.
 
+## CI and releases
+
+- `.github/workflows/ci.yml` (push to `main`, pull requests) installs the
+  pinned toolchain, runs `extract --force` followed by
+  `git diff --exit-code -- src/en`, runs `make check`, and uploads the EPUB as
+  a workflow artifact when all chapters are adopted.
+- `.github/workflows/release.yml` (push of a `YYYY-MM-DD` tag) repeats the
+  setup, runs `make epub`, and refuses to publish unless the final
+  `out/dumbing-us-down-gatto-hu.epub` exists (a `-draft` name means unreviewed
+  segments). It then creates a release titled after the tag and attaches the
+  EPUB plus a `.sha256`.
+- `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 4.2.6. Epubcheck
+  is invoked through `java -jar`, which avoids broken distro wrappers.
+- Drafts are gitignored, so CI cannot run `epub-test`; releases need every
+  chapter committed in `src/hu/` and all segments reviewed in
+  `state/review.json`. Keep the date tag in `Europe/Budapest`.
+
 ## Design/tool notes
 
 - **Prompt assembly**: `tools/make-prompt.py` inlines `meta/style.md` and

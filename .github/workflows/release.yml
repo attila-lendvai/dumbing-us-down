@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags: ['20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate date tag
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          parsed=$(date -d "$tag" +%F 2>/dev/null || true)
+          if [ "$parsed" != "$tag" ]; then
+            echo "::error::tag '$tag' is not a valid YYYY-MM-DD date"
+            exit 1
+          fi
+          today=$(TZ=Europe/Budapest date +%F)
+          if [ "$tag" != "$today" ]; then
+            echo "::warning::tag '$tag' is not today's date ($today) in Europe/Budapest"
+          fi
+
+      - uses: ./.github/actions/setup
+
+      - name: Regenerate assets and verify frozen sources
+        run: |
+          set -euo pipefail
+          ./tools/book extract english.epub --force
+          git diff --exit-code -- src/en
+
+      - name: Build EPUB
+        run: make epub
+
+      - name: Require a fully reviewed build
+        run: |
+          set -euo pipefail
+          final=out/dumbing-us-down-gatto-hu.epub
+          draft=out/dumbing-us-down-gatto-hu-draft.epub
+          if [ ! -f "$final" ]; then
+            echo "::error::not a final EPUB; unreviewed segments remain"
+            if [ -f "$draft" ]; then
+              echo "draft build: $draft"
+            fi
+            ./tools/book status | tail -3
+            exit 1
+          fi
+          (cd out && sha256sum "$(basename "$final")" \
+            > "$(basename "$final").sha256")
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          final=out/dumbing-us-down-gatto-hu.epub
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            "$final" "$final.sha256"
