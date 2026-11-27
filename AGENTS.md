@@ -258,6 +258,19 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   pair, which degrades to the stacked view where flex is unsupported; never
   use `column-count` (pairs lose their alignment) or fixed layout.
   `--order hu-en` and `--no-bilingual` exist for edge cases.
+- **Review markers**: every build whose review state is not complete wraps
+  each unreviewed or flagged top-level block. The Hungarian edition uses
+  `div.mark-unreviewed`/`div.mark-flagged` with a black change bar and a
+  `□`/`■` glyph; the bilingual edition adds
+  `pair-unreviewed`/`pair-flagged` to `div.pair` and marks the `.hu` cell (the
+  English cell already has its own rule, and the columns layout has a
+  divider). Flagged blocks also carry the note from `state/review.json`.
+  `meta/review.css` is passed after the base stylesheet; `--no-mark` disables
+  the whole decoration. Headings are never marked: a class on a `Header`
+  copies onto the enclosing `<section>` and would mark the whole chapter. The
+  glyph is the cue that survives e-ink and readers that ignore publisher CSS.
+  `meta/epub.css` is a snapshot of pandoc 3.7.0.2's default `epub.css`, so
+  adding `--css` does not drop the default typography.
 - **Chapter files** are named `NN-idref.md` (spine order): `06-ch01.md`,
   `11-extra_bonus_chapter.md`, `17-bm03.md`. The 17 chapters / 511 segments
   are the current index. `status` shows titles.

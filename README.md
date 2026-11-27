@@ -42,6 +42,12 @@ default), so a preview never has to wait for adoption and never modifies
 missing chapters. `LAYOUT=columns make epub` puts each pair side by side
 instead of stacked; readers without flex support fall back to the stack.
 
+Draft and preview builds mark every segment whose `state/review.json` status
+is not `reviewed`: a black change bar and a `□` glyph for unreviewed blocks,
+`■` plus the flag note for flagged ones. On e-ink the glyph is the reliable
+cue when the reader ignores publisher CSS. `./tools/book build --no-mark`
+turns the markers off.
+
 `make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
 `6`, or full names.
 

@@ -1,0 +1,39 @@
+/* Review-only decoration. Passed after the edition's base stylesheet; every
+   rule is inert when no element carries these classes.
+
+   Cues are deliberately black-on-paper: a light grey tint can quantise to
+   white on e-ink and dark-mode readers may drop or invert backgrounds. The
+   build also prefixes the Hungarian text with a literal box glyph, which is
+   the reliable cue when publisher CSS is ignored. */
+
+/* Monolingual edition: change bar plus a light tint. The negative margin
+   puts the bar in the page margin, so the text column stays put. */
+div.mark-unreviewed {
+  background-color: #ececec;
+  border-left: .18em solid #000;
+  padding-left: .45em;
+  margin-left: -.63em;
+}
+div.mark-flagged {
+  background-color: #d8d8d8;
+  border-left: .36em solid #000;
+  padding-left: .45em;
+  margin-left: -.81em;
+}
+
+/* Bilingual edition: mark only the translation cell. The English cell
+   already has its own rule, and the columns layout has a divider, so no bar
+   here; the tint stays inside the cell and does not change its width. */
+div.pair.pair-unreviewed > div.hu {
+  background-color: #ececec;
+}
+div.pair.pair-flagged > div.hu {
+  background-color: #d8d8d8;
+}
+
+/* Flag notes, shown instead of a reader tooltip that e-ink does not have. */
+div.review-note p {
+  font-size: .85em;
+  font-style: italic;
+  margin: .2em 0 0 0;
+}

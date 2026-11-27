@@ -1308,6 +1308,79 @@ def ast_div(classes, blocks, lang=None):
     return {"t": "Div", "c": [["", classes, attrs], blocks]}
 
 
+MARKS = {"unreviewed": "□", "flagged": "■"}
+
+
+def segment_id(name, i):
+    """Return the segment id of the 1-based top-level block i."""
+    return f"{name.split('-', 1)[0]}:{i:03d}"
+
+
+def review_class(status):
+    if status == "reviewed":
+        return None
+    return "flagged" if status == "flagged" else "unreviewed"
+
+
+def prepend_glyph(block, glyph):
+    """Put the review glyph at the start of the first text block."""
+    t = block["t"]
+    if t in ("Para", "Plain"):
+        block["c"] = [{"t": "Str", "c": glyph}, {"t": "Space"}] + block["c"]
+        return block
+    if t == "BlockQuote" and block["c"]:
+        block["c"][0] = prepend_glyph(block["c"][0], glyph)
+        return block
+    if t in ("BulletList", "OrderedList"):
+        items = block["c"] if t == "BulletList" else block["c"][1]
+        if items and items[0]:
+            items[0][0] = prepend_glyph(items[0][0], glyph)
+        return block
+    if t == "Div" and block["c"][1]:
+        block["c"][1][0] = prepend_glyph(block["c"][1][0], glyph)
+        return block
+    return block
+
+
+def note_block(note):
+    return ast_div(["review-note"],
+                   [{"t": "Para", "c": [{"t": "Str", "c": note}]}])
+
+
+def marked_block(block, entry):
+    """Wrap a top-level block in its review marker, except headings.
+
+    A class on a Header is copied onto the enclosing <section>, which would
+    mark the whole chapter, so headings stay plain.
+    """
+    cls = review_class(entry.get("status"))
+    if not cls or block["t"] in ("Header", "HorizontalRule", "RawBlock"):
+        return block
+    blocks = [prepend_glyph(block, MARKS[cls])]
+    if cls == "flagged" and entry.get("note"):
+        blocks.append(note_block(entry["note"]))
+    return ast_div(["mark-" + cls], blocks)
+
+
+def write_marked_chapters(chapters, sources, rev):
+    """Write marked-up pandoc JSON chapters into out/marked."""
+    outdir = OUT / "marked"
+    outdir.mkdir(parents=True, exist_ok=True)
+    files = []
+    for name in chapters:
+        doc = pandoc_json(Path(sources[name]).read_text(encoding="utf-8"))
+        doc["meta"] = {}
+        blocks = []
+        for i, block in enumerate(doc["blocks"], 1):
+            sid = segment_id(name, i)
+            blocks.append(marked_block(block, rev["segments"].get(sid, {})))
+        doc["blocks"] = blocks
+        path = outdir / f"{name}.json"
+        path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        files.append(str(path))
+    return files
+
+
 def image_only(block):
     """Image targets when the block is nothing but images, else None."""
     if block["t"] != "Para":
@@ -1318,13 +1391,22 @@ def image_only(block):
     return [i["c"][2][0] for i in inlines]
 
 
-def pair_blocks(en, hu, order="en-hu"):
-    """Interleave source and translation blocks into styled pairs."""
+def pair_blocks(en, hu, order="en-hu", entries=None):
+    """Interleave source and translation blocks into styled pairs.
+
+    entries, when given, is one review entry per source block; it adds the
+    review classes and glyphs to the Hungarian side without changing the pair
+    structure.
+    """
     if len(en) != len(hu):
         die(f"block count {len(en)} (en) vs {len(hu)} (hu)")
-    first, second = ("en", "hu") if order == "en-hu" else ("hu", "en")
+    if entries is not None and len(entries) != len(en):
+        die(f"review entries {len(entries)} vs blocks {len(en)}")
+    first = "en" if order == "en-hu" else "hu"
     out = []
-    for e, h in zip(en, hu):
+    for i, (e, h) in enumerate(zip(en, hu)):
+        entry = entries[i] if entries is not None else None
+        cls = review_class(entry.get("status")) if entry is not None else None
         if e["t"] == "Header" and h["t"] == "Header":
             # The Hungarian heading stays the real heading so the table of
             # contents and the split points stay Hungarian. Drop the id that
@@ -1340,16 +1422,26 @@ def pair_blocks(en, hu, order="en-hu"):
             continue
         e_img, h_img = image_only(e), image_only(h)
         if e_img is not None and e_img == h_img:
-            out.append(ast_div(["pair", "figure-pair"],
-                               [ast_div(["en"], [e], "en")]))
+            classes = ["pair", "figure-pair"]
+            if cls:
+                classes.append("pair-" + cls)
+            out.append(ast_div(classes, [ast_div(["en"], [e], "en")]))
             continue
-        a, b = (e, h) if first == "en" else (h, e)
-        out.append(ast_div(["pair"], [ast_div([first], [a], first),
-                                      ast_div([second], [b], second)]))
+        hblocks = [prepend_glyph(h, MARKS[cls]) if cls else h]
+        if cls == "flagged" and entry.get("note"):
+            hblocks.append(note_block(entry["note"]))
+        classes = ["pair"] + (["pair-" + cls] if cls else [])
+        if first == "en":
+            cells = [ast_div(["en"], [e], "en"),
+                     ast_div(["hu"], hblocks, "hu")]
+        else:
+            cells = [ast_div(["hu"], hblocks, "hu"),
+                     ast_div(["en"], [e], "en")]
+        out.append(ast_div(classes, cells))
     return out
 
 
-def write_bilingual_chapters(chapters, sources, order):
+def write_bilingual_chapters(chapters, sources, order, rev=None):
     """Write one pandoc JSON chapter per source chapter into out/bilingual."""
     outdir = OUT / "bilingual"
     outdir.mkdir(parents=True, exist_ok=True)
@@ -1357,8 +1449,13 @@ def write_bilingual_chapters(chapters, sources, order):
     for name in chapters:
         en_doc = pandoc_json((EN / f"{name}.md").read_text(encoding="utf-8"))
         hu_doc = pandoc_json(Path(sources[name]).read_text(encoding="utf-8"))
+        entries = None
+        if rev is not None:
+            entries = [rev["segments"].get(segment_id(name, i), {})
+                       for i in range(1, len(en_doc["blocks"]) + 1)]
         en_doc["meta"] = {}
-        en_doc["blocks"] = pair_blocks(en_doc["blocks"], hu_doc["blocks"], order)
+        en_doc["blocks"] = pair_blocks(en_doc["blocks"], hu_doc["blocks"],
+                                       order, entries)
         path = outdir / f"{name}.json"
         path.write_text(json.dumps(en_doc, ensure_ascii=False),
                         encoding="utf-8")
@@ -1376,16 +1473,18 @@ def run_epubcheck(path):
         die("epubcheck reported errors", 1)
 
 
-def build_bilingual(chapters, sources, out, layout, order):
+def build_bilingual(chapters, sources, out, layout, order, rev=None):
     css = META / f"bilingual-{layout}.css"
+    review = META / "review.css"
     meta = META / "meta-bilingual.yaml"
-    for path in (css, meta):
+    for path in (css, review, meta):
         if not path.exists():
             die(f"{path.relative_to(ROOT)} missing")
-    files = write_bilingual_chapters(chapters, sources, order)
+    files = write_bilingual_chapters(chapters, sources, order, rev)
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = [PANDOC, "-f", "json", "--metadata-file", str(meta),
            "--toc", "--toc-depth=1", "--css", str(css),
+           "--css", str(review),
            f"--resource-path={HU}", "-o", str(out)]
     if (META / "cover.jpg").exists():
         cmd += ["--epub-cover-image", str(META / "cover.jpg")]
@@ -1458,9 +1557,23 @@ def cmd_build(args):
               f"from src/hu, {len(from_drafts)} from {fill_dir}")
         if from_drafts:
             print("  drafts: " + ", ".join(from_drafts))
-    files = [str(sources[n]) for n in chapters]
-    cmd = [PANDOC, "--metadata-file", str(meta), "--toc", "--toc-depth=1",
-           f"--resource-path={HU}", "-o", str(out)]
+    base_css = META / "epub.css"
+    review_css = META / "review.css"
+    for path in (base_css, review_css):
+        if not path.exists():
+            die(f"{path.relative_to(ROOT)} missing")
+    if args.no_mark:
+        files = [str(sources[n]) for n in chapters]
+        cmd = [PANDOC, "-f", "gfm", "--metadata-file", str(meta),
+               "--toc", "--toc-depth=1",
+               "--css", str(base_css), "--css", str(review_css),
+               f"--resource-path={HU}", "-o", str(out)]
+    else:
+        files = write_marked_chapters(chapters, sources, rev)
+        cmd = [PANDOC, "-f", "json", "--metadata-file", str(meta),
+               "--toc", "--toc-depth=1",
+               "--css", str(base_css), "--css", str(review_css),
+               f"--resource-path={HU}", "-o", str(out)]
     if (META / "cover.jpg").exists():
         cmd += ["--epub-cover-image", str(META / "cover.jpg")]
     cmd += files
@@ -1472,7 +1585,8 @@ def cmd_build(args):
     run_epubcheck(out)
     if args.no_bilingual:
         return
-    build_bilingual(chapters, sources, bout, args.layout, args.order)
+    build_bilingual(chapters, sources, bout, args.layout, args.order,
+                    None if args.no_mark else rev)
 
 
 # ---------------------------------------------------------------- refs
@@ -2600,6 +2714,8 @@ def main():
                    help="pair order in the bilingual edition (default: en-hu)")
     p.add_argument("--no-bilingual", action="store_true",
                    help="build only the Hungarian EPUB")
+    p.add_argument("--no-mark", action="store_true",
+                   help="do not mark unreviewed or flagged segments")
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("lint", help="check drafts for structural slips")
