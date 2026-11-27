@@ -21,7 +21,7 @@ help:
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"
 	@echo "make scan                 consistency report -> state/scan.md"
-	@echo "make epub                 check + build + epubcheck"
+	@echo "make epub                 build; -draft suffix until all reviewed"
 	@echo "make epub-test            build with drafts filling unadopted chapters"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
@@ -62,8 +62,7 @@ epub:
 	./tools/book build
 
 epub-test:
-	./tools/book build --fill $(MODEL) --version $(VERSION) \
-		--out out/book-test.epub
+	./tools/book build --fill $(MODEL) --version $(VERSION)
 
 refs:
 	./tools/book refs

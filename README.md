@@ -28,14 +28,16 @@ make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor C
 make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
 make review                          # interactive paragraph review
 make scan                            # glossary/consistency report
-make epub                            # check + pandoc + epubcheck
+make epub                            # final, or -draft until all reviewed
 make epub-test                       # preview build, drafts fill unadopted chapters
 ```
 
-`make epub` needs every chapter adopted. While the book is still being
-translated or reviewed, `make epub-test` fills the holes from the selected
-model's drafts and writes `out/book-test.epub`; it never modifies `src/hu/`
-or the review state.
+`make epub` needs every chapter adopted. It writes
+`out/dumbing-us-down-gatto-hu.epub` once every segment is reviewed, and
+`out/dumbing-us-down-gatto-hu-draft.epub` while any segment is unreviewed.
+While chapters are still being translated or reviewed, `make epub-test` fills
+the holes from the selected model's drafts; it never modifies `src/hu/` or
+the review state.
 
 `make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
 `6`, or full names.
@@ -101,7 +103,7 @@ src/images/         extracted images (gitignored)
 state/review.json   review progress (committed)
 meta/               plan.md, style.md, glossary.md, meta.yaml, prompt
 tools/              book (CLI), draft.sh, scan.sh
-out/book.epub       build output (gitignored)
+out/dumbing-us-down-gatto-hu[-draft].epub  build output (gitignored)
 ```
 
 ## Review

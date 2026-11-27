@@ -46,7 +46,7 @@ drafts/<model>--p1/       per-model drafts
 refs/<translator>/<text>/ imported published translations (source + derived)
 state/segments.json       generated segment index (regenerable)
 state/review.json         review status per segment (committed)
-out/book.epub             build output
+out/dumbing-us-down-gatto-hu[-draft].epub  build output
 ```
 
 ## Workflow
@@ -58,7 +58,7 @@ make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor C
 make adopt MODEL=opencode-go/gpt-6-luna   # draft → src/hu (per chapter, refuses reviewed)
 make review                       # interactive: next unreviewed segment
 make scan                         # glossary/consistency report (LLM)
-make epub                         # check + pandoc + epubcheck
+make epub                         # final EPUB; -draft until all reviewed
 ```
 
 Two passes per chapter: the model writes a draft, then revises it against the

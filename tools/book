@@ -35,6 +35,7 @@ META = ROOT / "meta"
 OUT = ROOT / "out"
 SEGMENTS = STATE / "segments.json"
 REVIEW = STATE / "review.json"
+EPUB_BASENAME = "dumbing-us-down-gatto-hu"
 
 PANDOC = shutil.which("pandoc") or str(ROOT / "tools" / "bin" / "pandoc")
 
@@ -1274,6 +1275,17 @@ def cmd_adopt(args):
 
 # ---------------------------------------------------------------- build
 
+def unreviewed_segments(segdata, rev):
+    """Return (unreviewed, total) over every indexed segment."""
+    total = unreviewed = 0
+    for ch in segdata["chapters"].values():
+        for seg in ch["segments"]:
+            total += 1
+            if rev["segments"].get(seg["id"], {}).get("status") != "reviewed":
+                unreviewed += 1
+    return unreviewed, total
+
+
 def cmd_build(args):
     segdata = load_segments()
     chapters = sorted(segdata["chapters"])
@@ -1309,8 +1321,17 @@ def cmd_build(args):
     meta = META / "meta.yaml"
     if not meta.exists():
         die("meta/meta.yaml missing")
-    out = Path(args.out) if args.out else OUT / "book.epub"
+    rev = load_review()
+    unreviewed, total = unreviewed_segments(segdata, rev)
+    if args.out:
+        out = Path(args.out)
+    else:
+        suffix = "-draft" if unreviewed else ""
+        out = OUT / f"{EPUB_BASENAME}{suffix}.epub"
     out.parent.mkdir(parents=True, exist_ok=True)
+    if unreviewed:
+        warn(f"{unreviewed} of {total} segment(s) not reviewed; "
+             f"building {out.name}")
     if fill_dir:
         print(f"test build: {len(chapters) - len(from_drafts)} chapter(s) "
               f"from src/hu, {len(from_drafts)} from {fill_dir}")
@@ -2452,7 +2473,8 @@ def main():
                    help="fill chapters missing from src/hu from MODEL's drafts")
     p.add_argument("--version", default="p1")
     p.add_argument("--out", "-o", metavar="PATH",
-                   help="output EPUB (default: out/book.epub)")
+                   help="output EPUB "
+                        f"(default: {EPUB_BASENAME}[-draft].epub)")
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("lint", help="check drafts for structural slips")

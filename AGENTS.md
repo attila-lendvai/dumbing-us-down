@@ -52,7 +52,7 @@ make compare A=... B=... CH=06-ch01   # terminal, segment by segment
 make adopt MODEL=opencode-go/gpt-6-luna   # drafts -> src/hu (refuses reviewed chapters)
 make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
-make epub                         # check + pandoc + epubcheck (must be clean)
+make epub                         # final EPUB; -draft until all reviewed
 make epub-test [MODEL=...]        # preview: fill unadopted chapters from drafts
 make status                       # progress table
 make refs                         # list imported published translations
@@ -167,10 +167,14 @@ legitimately as the book grows and never invalidate a chapter).
 6. `make scan`, read `state/scan.md`, then flag/fix what matters.
 7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
 
-`make epub-test` builds a preview before every chapter is adopted: chapters
-missing from `src/hu/` come from the selected model's drafts (default
-`MODEL`, prompt version `VERSION`) into `out/book-test.epub`. It is read-only
-and does not count as a release gate; `make epub` stays strict.
+`make epub` writes `out/dumbing-us-down-gatto-hu.epub` when every segment is
+reviewed, and `out/dumbing-us-down-gatto-hu-draft.epub` while any segment is
+still unreviewed (flagged counts as unreviewed). `make epub-test` builds a
+preview before every chapter is adopted: chapters missing from `src/hu/` come
+from the selected model's drafts (default `MODEL`, prompt version
+`VERSION`). The same naming applies. Both targets are read-only and
+`make epub` stays strict about adopted chapters; only a fully reviewed build
+is a release.
 
 Drafts are keyed by model **and prompt version**. If you change
 `meta/translate-prompt.md` or `meta/style.md` in a way that changes output,
@@ -214,7 +218,9 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   MODEL` mixes adopted files with that model's drafts for chapters missing
   from `src/hu`; structure is checked for both, and `--out` selects the
   output. No staging directory is needed: the mixed paths are passed to
-  pandoc directly and `--resource-path` still points at `src/hu`.
+  pandoc directly and `--resource-path` still points at `src/hu`. The default
+  output is `out/dumbing-us-down-gatto-hu.epub` when every segment is
+  `reviewed`, otherwise `…-draft.epub`; an explicit `--out` bypasses that.
 - **epubcheck is a hard gate**: `book build` exits non-zero if it reports
   errors (warnings are allowed).
 - **Chapter files** are named `NN-idref.md` (spine order): `06-ch01.md`,
