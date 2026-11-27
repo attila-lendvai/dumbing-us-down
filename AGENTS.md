@@ -53,7 +53,6 @@ make adopt MODEL=opencode-go/gpt-6-luna   # drafts -> src/hu (refuses reviewed c
 make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # Hungarian + bilingual EPUBs; -draft until all reviewed
-make epub-test [MODEL=...]        # preview: fill unadopted chapters from drafts
 make status                       # progress table
 make refs                         # list imported published translations
 make refs-check                   # verify import hashes and provenance
@@ -172,11 +171,12 @@ legitimately as the book grows and never invalidate a chapter).
 both get a `-draft` suffix while any segment is still unreviewed (flagged
 counts as unreviewed). The bilingual edition repeats every source block above
 its translation; `LAYOUT=columns` puts each pair side by side instead.
-`make epub-test` builds a preview before every chapter is adopted: chapters
-missing from `src/hu/` come from the selected model's drafts (default
-`MODEL`, prompt version `VERSION`). The same naming applies. Both targets are
-read-only and `make epub` stays strict about adopted chapters; only a fully
-reviewed build is a release.
+Chapters missing from `src/hu/` are filled from `FILL`'s drafts (`MODEL` and
+`VERSION` by default) and the build is named `-preview` instead, even if the
+review state covers every segment: a fill build contains text that was never
+adopted. `FILL= make epub` disables filling and fails on missing chapters.
+Both builds are read-only, and only a fully adopted, fully reviewed build is
+a release.
 
 Drafts are keyed by model **and prompt version**. If you change
 `meta/translate-prompt.md` or `meta/style.md` in a way that changes output,
@@ -190,14 +190,15 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   `git diff --exit-code -- src/en`, runs `make check`, and uploads both EPUBs as
   a workflow artifact when all chapters are adopted.
 - `.github/workflows/release.yml` (push of a `YYYY-MM-DD` tag) repeats the
-  setup, runs `make epub`, and refuses to publish unless both final files
+  setup, runs `FILL= make epub` so a missing chapter fails instead of being
+  filled, and refuses to publish unless both final files
   (`out/dumbing-us-down-gatto-hu.epub` and `…-hu-bilingual.epub`) exist (a
   `-draft` name means unreviewed segments). It then creates a release titled
   after the tag and attaches the two EPUBs plus their `.sha256` files.
 - `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 4.2.6. Epubcheck
   is invoked through `java -jar`, which avoids broken distro wrappers.
-- Drafts are gitignored, so CI cannot run `epub-test`; releases need every
-  chapter committed in `src/hu/` and all segments reviewed in
+- Drafts are gitignored, so CI cannot fill missing chapters; releases need
+  every chapter committed in `src/hu/` and all segments reviewed in
   `state/review.json`. Keep the date tag in `Europe/Budapest`.
 
 ## Design/tool notes
@@ -239,16 +240,18 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   output. No staging directory is needed: the mixed paths are passed to
   pandoc directly and `--resource-path` still points at `src/hu`. The default
   output is `out/dumbing-us-down-gatto-hu.epub` when every segment is
-  `reviewed`, otherwise `…-draft.epub`; an explicit `--out` bypasses that.
+  `reviewed`, otherwise `…-draft.epub`, or `…-preview.epub` when any chapter
+  came from drafts; an explicit `--out` bypasses that.
 - **epubcheck is a hard gate**: `book build` exits non-zero if it reports
   errors (warnings are allowed).
 - **Bilingual edition**: every build also writes
-  `out/dumbing-us-down-gatto-hu-bilingual[-draft].epub`, made by pairing the
-  two ASTs block by block (the 1:1 structure makes this trivial) into
-  `div.pair` wrappers with `lang="en"`/`lang="hu"`, written as pandoc JSON
-  under `out/bilingual/` and then built with `--css meta/bilingual-<layout>.css`
-  and `meta/meta-bilingual.yaml`. Headings: the Hungarian one stays the real
-  heading so the TOC and split points stay Hungarian, the English one follows
+  `out/dumbing-us-down-gatto-hu-bilingual[-draft|-preview].epub`, made by
+  pairing the two ASTs block by block (the 1:1 structure makes this trivial)
+  into `div.pair` wrappers with `lang="en"`/`lang="hu"`, written as pandoc
+  JSON under `out/bilingual/` and then built with
+  `--css meta/bilingual-<layout>.css` and `meta/meta-bilingual.yaml`.
+  Headings: the Hungarian one stays the real heading so the TOC and split
+  points stay Hungarian, the English one follows
   as a muted `div.orig-title` unless the wording is identical; `hr` and images
   that both sides share are emitted once. Heading ids are dropped so the final
   pandoc run deduplicates them book-wide. `--layout columns` uses flex per

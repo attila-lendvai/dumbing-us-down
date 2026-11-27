@@ -1400,8 +1400,7 @@ def build_bilingual(chapters, sources, out, layout, order):
 def cmd_build(args):
     segdata = load_segments()
     chapters = sorted(segdata["chapters"])
-    fill_dir = (resolve_draft_dir(args.fill, args.version)
-                if args.fill else None)
+    fill_dir = None
     sources = {}
     from_drafts = []
     missing = []
@@ -1410,6 +1409,8 @@ def cmd_build(args):
         if adopted.exists():
             sources[name] = adopted
             continue
+        if args.fill and fill_dir is None:
+            fill_dir = resolve_draft_dir(args.fill, args.version)
         draft = fill_dir / f"{name}.md" if fill_dir else None
         if draft and draft.exists():
             sources[name] = draft
@@ -1434,7 +1435,14 @@ def cmd_build(args):
         die("meta/meta.yaml missing")
     rev = load_review()
     unreviewed, total = unreviewed_segments(segdata, rev)
-    suffix = "-draft" if unreviewed else ""
+    # A fill build mixes in text that was never adopted, so it is a preview
+    # even when the review state happens to cover every segment.
+    if from_drafts:
+        suffix = "-preview"
+    elif unreviewed:
+        suffix = "-draft"
+    else:
+        suffix = ""
     if args.out:
         out = Path(args.out)
         bout = out.with_name(f"{out.stem}-bilingual{out.suffix}")
@@ -1446,7 +1454,7 @@ def cmd_build(args):
         warn(f"{unreviewed} of {total} segment(s) not reviewed; "
              f"building {out.name}")
     if fill_dir:
-        print(f"test build: {len(chapters) - len(from_drafts)} chapter(s) "
+        print(f"preview build: {len(chapters) - len(from_drafts)} chapter(s) "
               f"from src/hu, {len(from_drafts)} from {fill_dir}")
         if from_drafts:
             print("  drafts: " + ", ".join(from_drafts))
@@ -2579,11 +2587,12 @@ def main():
 
     p = sub.add_parser("build")
     p.add_argument("--fill", metavar="MODEL",
-                   help="fill chapters missing from src/hu from MODEL's drafts")
+                   help="fill chapters missing from src/hu from MODEL's drafts "
+                        "and name the build -preview")
     p.add_argument("--version", default="p1")
     p.add_argument("--out", "-o", metavar="PATH",
-                   help="output EPUB "
-                        f"(default: {EPUB_BASENAME}[-draft].epub); the "
+                   help="output EPUB (default: "
+                        f"{EPUB_BASENAME}[-draft|-preview].epub); the "
                         "bilingual file gets a -bilingual suffix")
     p.add_argument("--layout", choices=["stack", "columns"], default="stack",
                    help="bilingual layout (default: stack)")

@@ -42,7 +42,7 @@ jobs:
           git diff --exit-code -- src/en
 
       - name: Build EPUB
-        run: make epub
+        run: FILL= make epub
 
       - name: Require fully reviewed builds
         run: |

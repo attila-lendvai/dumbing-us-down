@@ -4,6 +4,7 @@ SHELL := /bin/bash
 # `opencode run -m <id> "Reply OK"` is a quick way to check a provider.
 MODEL ?= opencode-go/gpt-6-luna
 VERSION ?= p2
+FILL ?= $(MODEL)
 LAYOUT ?= stack
 A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
@@ -12,7 +13,7 @@ MERGE ?=
 FORCE ?=
 ALLOW_REF ?=
 
-.PHONY: extract check status draft compare adopt review scan epub epub-test refs refs-check context context-check lint help
+.PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -22,9 +23,10 @@ help:
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"
 	@echo "make scan                 consistency report -> state/scan.md"
-	@echo "make epub                 build Hungarian + bilingual EPUBs (-draft until reviewed)"
-	@echo "make epub-test            same, filling unadopted chapters from drafts"
-	@echo "                          LAYOUT=columns for side-by-side blocks"
+	@echo "make epub                 build Hungarian + bilingual EPUBs"
+	@echo "                          -draft if unreviewed, -preview if filled"
+	@echo "                          FILL= disables filling; LAYOUT=columns"
+	@echo "                          for side-by-side blocks"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
 	@echo "make refs-check           verify import provenance and hashes"
@@ -61,10 +63,8 @@ scan:
 	MODEL=$(MODEL) ./tools/scan.sh
 
 epub:
-	./tools/book build --layout $(LAYOUT)
-
-epub-test:
-	./tools/book build --fill $(MODEL) --version $(VERSION) --layout $(LAYOUT)
+	./tools/book build $(if $(FILL),--fill $(FILL) --version $(VERSION)) \
+		--layout $(LAYOUT)
 
 refs:
 	./tools/book refs

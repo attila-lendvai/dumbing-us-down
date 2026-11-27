@@ -28,19 +28,19 @@ make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor C
 make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
 make review                          # interactive paragraph review
 make scan                            # glossary/consistency report
-make epub                            # Hungarian + bilingual; -draft until reviewed
-make epub-test                       # preview build, drafts fill unadopted chapters
+make epub                            # Hungarian + bilingual EPUBs; -draft/-preview
 ```
 
-`make epub` needs every chapter adopted. It writes two EPUBs: the Hungarian
-edition (`out/dumbing-us-down-gatto-hu.epub`) and a bilingual one
-(`out/dumbing-us-down-gatto-hu-bilingual.epub`) that shows every English
-block above its Hungarian translation. Both get a `-draft` suffix while any
-segment is unreviewed. `LAYOUT=columns make epub` puts each pair side by side
+`make epub` writes two EPUBs: the Hungarian edition
+(`out/dumbing-us-down-gatto-hu.epub`) and a bilingual one
+(`out/dumbing-us-down-gatto-hu-bilingual.epub`) that shows every English block
+above its Hungarian translation. Both get a `-draft` suffix while any segment
+is unreviewed, and a `-preview` suffix while any chapter is still missing from
+`src/hu/`: those chapters come from `FILL`'s drafts (`MODEL` and `VERSION` by
+default), so a preview never has to wait for adoption and never modifies
+`src/hu/` or the review state. `FILL= make epub` disables filling and fails on
+missing chapters. `LAYOUT=columns make epub` puts each pair side by side
 instead of stacked; readers without flex support fall back to the stack.
-While chapters are still being translated or reviewed, `make epub-test` fills
-the holes from the selected model's drafts; it never modifies `src/hu/` or
-the review state.
 
 `make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
 `6`, or full names.
@@ -106,7 +106,7 @@ src/images/         extracted images (gitignored)
 state/review.json   review progress (committed)
 meta/               plan.md, style.md, glossary.md, meta.yaml, prompt
 tools/              book (CLI), draft.sh, scan.sh
-out/dumbing-us-down-gatto-hu[-draft].epub  build output (gitignored)
+out/dumbing-us-down-gatto-hu[-draft|-preview].epub  build output (gitignored)
 ```
 
 ## Review
@@ -148,8 +148,9 @@ GitHub Actions runs two workflows:
   as a release named after the tag, with a `.sha256` checksum.
 
 A release requires every chapter to be adopted in `src/hu/` and every segment
-to be reviewed. Otherwise the build is named `…-draft.epub` and the workflow
-fails without publishing.
+to be reviewed. The workflow builds with `FILL=`, so a chapter missing from
+`src/hu/` fails the build and any unreviewed segment leaves a `-draft` suffix;
+either way nothing is published.
 
 ```bash
 tag="$(TZ=Europe/Budapest date +%F)"
@@ -172,10 +173,9 @@ git push origin "$tag"
 - `make draft` skips a chapter → its draft exists; use `FORCE=1`.
 - Changed the prompt or style guide → `make draft VERSION=p2 …` (do not mix
   prompt versions in one draft directory).
-- `book build` refuses → a chapter is not adopted, or `book check` fails.
-  Use `make epub-test` for a preview while chapters are missing.
-- `make epub-test` refuses → the selected `MODEL`/`VERSION` also has no draft
-  for the listed chapters; draft them or pass another `MODEL=...`.
+- `make epub` refuses → the selected `FILL`/`VERSION` has no draft for the
+  listed chapters, or `book check` fails. Draft them, pass another
+  `MODEL=...`, or use `FILL= make epub` once every chapter is adopted.
 - **Never** run `make extract` (or `extract --force`) after translating: it
   rewrites `src/en/` and the segment ids.
 - Publisher ads in the back matter (`15-bm01`–`17-bm03`) are included; ask
