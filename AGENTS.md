@@ -54,6 +54,7 @@ make adopt MODEL=opencode-go/gpt-6-luna   # drafts -> src/hu (refuses reviewed c
 make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # Hungarian + bilingual EPUBs; -draft until all reviewed
+make tag                          # force-set today's date tag (Europe/Budapest)
 make status                       # progress table
 make refs                         # list imported published translations
 make refs-check                   # verify import hashes and provenance

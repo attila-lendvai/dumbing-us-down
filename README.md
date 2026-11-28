@@ -229,10 +229,12 @@ those builds carry `-draft`, and missing chapters produce `-preview`; both are
 published.
 
 ```bash
-tag="$(TZ=Europe/Budapest date +%F)"
-git tag -a "$tag" -m "$tag"
-git push origin "$tag"
+make tag
+git push --force origin "$(TZ=Europe/Budapest date +%F)"
 ```
+
+`make tag` force-moves the local date tag to `HEAD`; pushing it starts the
+release. Re-running it and force-pushing replaces today's release.
 
 ## Before translating
 

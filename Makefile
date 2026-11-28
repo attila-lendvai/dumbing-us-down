@@ -6,6 +6,7 @@ MODEL ?= opencode-go/gpt-6-luna
 VERSION ?= p2
 FILL ?= $(MODEL)
 LAYOUT ?= stack
+TAG ?= $(shell TZ=Europe/Budapest date +%F)
 A ?= opencode-go/gpt-6-luna
 B ?= opencode-go/gemini-4-argon-contributor
 CH ?=
@@ -13,7 +14,7 @@ MERGE ?=
 FORCE ?=
 ALLOW_REF ?=
 
-.PHONY: extract check status draft compare adopt review scan epub refs refs-check context context-check lint help
+.PHONY: extract check status draft compare adopt review scan epub tag refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -27,6 +28,7 @@ help:
 	@echo "                          -draft if unreviewed, -preview if filled"
 	@echo "                          FILL= disables filling; LAYOUT=columns"
 	@echo "                          for side-by-side blocks"
+	@echo "make tag                  force-set today's date tag ($(TAG))"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
 	@echo "make refs-check           verify import provenance and hashes"
@@ -65,6 +67,10 @@ scan:
 epub:
 	./tools/book build $(if $(FILL),--fill $(FILL) --version $(VERSION)) \
 		--layout $(LAYOUT)
+
+tag:
+	git tag -f -a "$(TAG)" -m "$(TAG)"
+	@echo "tag $(TAG) set; push with: git push --force origin $(TAG)"
 
 refs:
 	./tools/book refs
