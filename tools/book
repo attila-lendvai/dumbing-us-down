@@ -932,7 +932,8 @@ def cmd_review(args):
             i = 0
             print("(first segment)")
         if i >= total:
-            print("(end of review)")
+            i = total - 1
+            print("(last segment)")
 
         if total:
             rev["cursor"] = units[min(i, total - 1)]["seg"]["id"]
@@ -1014,7 +1015,20 @@ def cmd_compare(args):
             return False
         return True
 
-    for name in chapters:
+    def step(delta):
+        """Move without quitting at either end of the comparison."""
+        nonlocal i
+        if delta > 0:
+            if i + 1 < n or ci + 1 < len(chapters):
+                i += 1
+            else:
+                print("(end of comparison)")
+        elif i > 0:
+            i -= 1
+        else:
+            print("(first block)")
+
+    for ci, name in enumerate(chapters):
         if quit_all:
             break
         en_blocks = parse_file(EN / f"{name}.md")
@@ -1171,11 +1185,11 @@ def cmd_compare(args):
                     "status": "reviewed", "ts": now()}
                 rev["cursor"] = sid
                 save_review(rev)
-                i += 1
+                step(+1)
             elif key == "n":
-                i += 1
+                step(+1)
             elif key == "p":
-                i -= 1
+                step(-1)
             elif key == "e":
                 if hu_raw is None:
                     print("nothing adopted yet; pick a or b first")
@@ -1251,7 +1265,7 @@ def cmd_compare(args):
                     "status": "flagged", "note": note, "ts": now()}
                 rev["cursor"] = sid
                 save_review(rev)
-                i += 1
+                step(+1)
             else:
                 print("unknown key")
 
