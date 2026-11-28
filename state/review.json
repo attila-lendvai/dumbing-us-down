@@ -1,5 +1,5 @@
 {
- "cursor": "06:017",
+ "cursor": "06:026",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -91,6 +91,47 @@
   "06:017": {
    "status": "reviewed",
    "ts": "2026-11-26T23:50:50"
+  },
+  "06:018": {
+   "status": "reviewed",
+   "ts": "2026-11-27T22:50:18"
+  },
+  "06:019": {
+   "picked": "a",
+   "status": "reviewed",
+   "ts": "2026-11-27T23:17:04"
+  },
+  "06:020": {
+   "status": "reviewed",
+   "note": "utolso mondat",
+   "ts": "2026-11-28T16:35:18"
+  },
+  "06:021": {
+   "status": "reviewed",
+   "ts": "2026-11-28T16:35:22"
+  },
+  "06:022": {
+   "picked": "a",
+   "status": "reviewed",
+   "ts": "2026-11-28T17:11:28"
+  },
+  "06:023": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-11-28T17:47:45"
+  },
+  "06:024": {
+   "status": "reviewed",
+   "ts": "2026-11-28T17:47:51"
+  },
+  "06:025": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-11-28T18:00:18"
+  },
+  "06:026": {
+   "status": "reviewed",
+   "ts": "2026-11-28T19:16:54"
   }
  },
  "chapters": {
