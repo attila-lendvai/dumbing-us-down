@@ -38,8 +38,9 @@ drift. Commit finished work to `main`.
    `flagged` (with `note`). `cursor` remembers the last position.
 5. **Never overwrite reviewed work.** `book adopt` refuses chapters that
    contain `reviewed` segments unless `--force` is given.
-6. **Do not commit generated state.** `.gitignore` covers `out/`, `drafts/`,
-   `src/images/`, `meta/cover.jpg`, `state/segments.json`.
+6. **Keep generated output out of git.** `.gitignore` covers `out/`,
+   `src/images/`, `meta/cover.jpg`, `state/segments.json`. Model drafts under
+   `drafts/` are tracked so CI can fill chapters missing from `src/hu/`.
 
 ## Commands
 
@@ -129,7 +130,8 @@ under `drafts/ref__<translator>--ext1/` and is then a peer of model drafts:
 
 The map (`align/<chapter>.json`) is the contract: it names, for every source
 block, the import block(s) it comes from, and it is validated for coverage.
-Only `drafts/ref__*` is tracked; the rest of `drafts/` stays ignored.
+Imported variants and model drafts are both tracked under `drafts/`; the model
+drafts are committed so CI can fill chapters missing from `src/hu/`.
 
 ## Context freeze
 
@@ -187,19 +189,20 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 
 - `.github/workflows/ci.yml` (push to `main`, pull requests) installs the
   pinned toolchain, runs `extract --force` followed by
-  `git diff --exit-code -- src/en`, runs `make check`, and uploads both EPUBs as
-  a workflow artifact when all chapters are adopted.
+  `git diff --exit-code -- src/en`, runs `make check`, builds both editions
+  (`make epub`, filling from the committed drafts when needed), and uploads
+  them as a workflow artifact. The artifact may be `-draft` or `-preview`.
 - `.github/workflows/release.yml` (push of a `YYYY-MM-DD` tag) repeats the
-  setup, runs `FILL= make epub` so a missing chapter fails instead of being
-  filled, and publishes whichever editions the build produced (final,
-  `-draft`, or `-preview`), attaching each with a `.sha256`. A draft or
-  preview build logs a warning and the review progress but is still released.
+  setup and `make epub`, then creates the date release as a draft if it does
+  not exist, removes assets left over from an earlier build with another
+  suffix, uploads the current EPUBs and their `.sha256`, refreshes the notes,
+  and publishes. Reusing or force-pushing the same date tag replaces that
+  release; the latest successful run wins.
 - `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 5.4.0. Epubcheck
   is invoked through `java -jar`, which avoids broken distro wrappers.
-- Drafts are gitignored, so CI cannot fill missing chapters; releases need
-  every chapter committed in `src/hu/`. Review may be incomplete: the
-  published files then carry `-draft` (or `-preview` for a filled build).
-  Keep the date tag in `Europe/Budapest`.
+- All drafts are committed, so CI can fill chapters missing from `src/hu/`.
+  Review may still be incomplete: the published files then carry `-draft`
+  (or `-preview` for a filled build). Keep the date tag in `Europe/Budapest`.
 
 ## Design/tool notes
 

@@ -173,7 +173,7 @@ prints the exact prompt without calling a model.
 english.epub        source, never modified
 src/en/             extracted chapters — FROZEN, do not edit
 src/hu/             adopted translation; you edit this during review
-drafts/             per-model output (gitignored)
+drafts/             per-model drafts (tracked; used for preview fills)
 refs/               imported published translations (source + derived text)
 meta/summaries.md   per-chapter summaries for continuity (context, not book text)
 src/images/         extracted images (gitignored)
@@ -216,16 +216,17 @@ GitHub Actions runs two workflows:
 
 - **CI** (pushes to `main`, pull requests): regenerates the gitignored images
   and cover from `english.epub`, verifies that `src/en/` is unchanged, checks
-  the adopted chapters, and builds the EPUB as a workflow artifact once every
-  chapter is adopted. The artifact can be a `-draft` build.
-- **Release** (push of a `YYYY-MM-DD` tag): builds the Hungarian and bilingual
-  EPUBs and publishes them as a release named after the tag, with a `.sha256`
-  checksum for each.
+  the adopted chapters, builds both editions (filling from the committed
+  drafts when chapters are missing), and uploads them as a workflow artifact.
+- **Release** (push of a `YYYY-MM-DD` tag): builds both editions and publishes
+  them as a release named after the tag, with a `.sha256` checksum for each.
+  Moving or force-pushing the same tag replaces that release; the latest
+  successful build wins.
 
-A release requires every chapter to be adopted in `src/hu/`; the workflow
-builds with `FILL=`, so a missing chapter fails the build. The review does not
-have to be finished: unreviewed segments leave a `-draft` suffix on both
-EPUBs, and those draft files are published too.
+A release needs every chapter either adopted in `src/hu/` or present in the
+default model's drafts (all drafts are committed). Review may be incomplete:
+those builds carry `-draft`, and missing chapters produce `-preview`; both are
+published.
 
 ```bash
 tag="$(TZ=Europe/Budapest date +%F)"
