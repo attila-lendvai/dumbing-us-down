@@ -65,6 +65,16 @@ megjegyzést a lábjegyzetben, és éltem a fodítói szabadságommal is,
 hogy az eredeti szófordulat vagy metafóra hangulatát a magyar kultúra
 kontextusában is értelmezhető képekkel helyettesítsem.
 
+Könyvtárak:
+
+ - `drafts/`: itt vannak az LLM-ek által lefordított verziók (plusz
+   egy Mohári fordítás az eredeti struktúrájához igazított
+   verziója). Ezekből lehet mazsolázni, egymással és az eredetivel
+   összehasonlítani a `make compare` paranccsal.
+
+ - `refs/`: az innen-onnan összegyűjtött, emberek által fordított
+   cikkek, források.
+
 ---
 
 ## Requirements for building
