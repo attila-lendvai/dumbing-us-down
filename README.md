@@ -1,15 +1,73 @@
-# Fordítás — *Dumbing Us Down* → Hungarian
+# Fordítás: Elbutításunk - John Taylor Gatto
 
-Translate `english.epub` (John Taylor Gatto, nonfiction) into Hungarian and
-build a validated EPUB 3. Chapters are translated one at a time, reviewed
-paragraph by paragraph, then assembled with pandoc.
+Az eredeti mű címe: *Dumbing Us Down*
 
-**Status:** source extracted (17 chapters, 511 segments). First draft done:
-the foreword, with `opencode/gpt-6.1-sol` (`drafts/opencode__gpt-6.1-sol--p1/`).
-Review has not started. The glossary is a starter list and the title in
-`meta/meta.yaml` is still English — both need a human decision.
+Ez a repo tartalmazza a fordításhoz és az EPUB összeállításához
+használt programokat, valamint magát a fordítást is.
 
-## Requirements
+
+# Státusz
+
+Az eredeti angol bedolgozva (17 fejezet, 511 szegmens). A szójegyzék
+nagyjából kész, és build-elhető az egészből egy piszkozat, aminek
+egyelőre a nagy része gépi fordítás.
+
+A kézi ellenőrzés és szerkesztés elkezdődött.
+
+A nem ellenőrzött vagy megjelölt bekezdések jelölve vannak a
+végeredmény EPUB-ban is (ez nem látszik minden olvasóval), és a fájl
+neve mutatja, hogy ez egyelőre piszkozat.
+
+
+# Hol?
+
+Jelenleg a
+[GitHub-on](https://github.com/attila-lendvai/dumbing-us-down) lehet
+megtalálni a fordítás aktuális verzióját, és ott lehet javításokat
+vagy hibákat jelenteni hozzá (Pull Request vagy Issue formájában).
+
+
+# Ki?
+
+Lendvai Attila vagyok, és több dolog inspirált meg erre a fordításra:
+
+ - társadalmunk jólétéért való aggodalmam,
+
+ - felszólalni a védtelen és kiszolgáltatott embertársaim védelmében,
+   aminek én is nagyon örültem volna, amikor még én is védtelen és
+   kiszolgáltatott fiatal emberként vergődtem ebben az embertelen
+   rendszerben,
+
+ - Gatto személye előtti tiszteletemből,
+
+ - és végül, de nem utolsó sorban egykori gimnáziumi tanárom, Bakondi
+   Gábor tiszteletére, aki nagy bátorsággal és türelemmel hallgatja az
+   oktatáskritikámat, ami sajnos ritkán tudja méltó módon visszaadni
+   Gatto kifinomult szavait.
+
+
+# Hogyan?
+
+A könyv struktúráját megtartjuk egészen a bekezdések szintjéig a
+fordításban is. Különböző programok segítik a fordítási folyamatot,
+amelyek megtalálhatóak ebben a git repo-ban. LLM-ek segítségével
+készült több gépi fordítás, amikből a `make compare` folyamatban lehet
+választani, majd kézzel átszerkeszteni az átszerkesztést igénylő
+mondatokat.
+
+A build folyamat eredményeképpen készül egy magyar, és egy kétnyelvű
+EPUB is, amelyben a tanulni vágyók, vagy a fordítást ellenörző olvasók
+egy helyen láthatják a két verziót.
+
+A fordítás megpróbál hű tükre lenni az eredeti szövegnek. Azon a
+néhány helyen, ahol ez nem lehetséges, ott hagytam fordítói
+megjegyzést a lábjegyzetben, és éltem a fodítói szabadságommal is,
+hogy az eredeti szófordulat vagy metafóra hangulatát a magyar kultúra
+kontextusában is értelmezhető képekkel helyettesítsem.
+
+---
+
+## Requirements for building
 
 `python3`, `pandoc`, `epubcheck` (needs Java), `make`, `git`, and an
 authenticated `opencode`. Only the **OpenCode Go** provider currently works
