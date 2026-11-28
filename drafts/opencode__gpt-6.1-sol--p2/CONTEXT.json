@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "model": "opencode/gpt-6.1-sol",
+  "version": "p2",
+  "created": "2026-11-26T23:55:30",
+  "inputs": {
+    "meta/translate-prompt.md": {
+      "present": true,
+      "sha256": "694d614593bdf654b32d16de89c641acabfb4a37cebcd9177673f5f72e8d80ad",
+      "bytes": 5071
+    },
+    "meta/style.md": {
+      "present": true,
+      "sha256": "fda09e7b321cb8c385ae696b111530828380c04c4fb825f59aa11013ff0f8b1d",
+      "bytes": 8582
+    },
+    "meta/glossary.md": {
+      "present": true,
+      "sha256": "c77d6ac56fbf98e2e09c746b8406072df2f3f61ec032ca1bbb6a4cd1dd701fe4",
+      "bytes": 14091
+    },
+    "meta/examples.md": {
+      "present": true,
+      "sha256": "f74086497879a972b28940f8446ef8cbe87780f0b3c3c8eca1a69d9dbc116288",
+      "bytes": 3933
+    },
+    "tools/make-prompt.py": {
+      "present": true,
+      "sha256": "1d84f8d03527d5902b43bb7bef7cddb08470c88cee3a34bdcf1ec77267ed15d6",
+      "bytes": 1502
+    }
+  },
+  "digest": "d625ac3a8dca25e530b6b9addd75d68496b3e5602a2d1ebf139e7f83fb22aad4",
+  "environment": {
+    "AGENTS.md": {
+      "present": true,
+      "sha256": "04f986a004f3b2499a45424e6c50d8aceb201905cd98c606430443b6b5f76f02",
+      "bytes": 14140
+    }
+  },
+  "chapters": {
+    "01-fm01": {
+      "digest": "d625ac3a8dca25e530b6b9addd75d68496b3e5602a2d1ebf139e7f83fb22aad4",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": null,
+      "at": "2026-11-26T23:55:38"
+    },
+    "02-copyright": {
+      "digest": "d625ac3a8dca25e530b6b9addd75d68496b3e5602a2d1ebf139e7f83fb22aad4",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "8374d552afd42d938a13586cf266e71d5add30ffa9dd30296c0d35541f2e2ea0",
+      "at": "2026-11-26T23:57:12"
+    },
+    "03-dedication": {
+      "digest": "d625ac3a8dca25e530b6b9addd75d68496b3e5602a2d1ebf139e7f83fb22aad4",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "8ac91609f63662f29fc3cbf67ad6d3a49c626c7559c63804040e03f49b32d9b9",
+      "at": "2026-11-26T23:58:03"
+    },
+    "06-ch01": {
+      "digest": "d625ac3a8dca25e530b6b9addd75d68496b3e5602a2d1ebf139e7f83fb22aad4",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "d736e9640a2b2e259240f1389ee9fae8540d2cb803e69cb7e617d46273c20edd",
+      "at": "2026-11-26T23:59:09"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "model": "opencode-go/qwen4-max",
+  "version": "p2",
+  "created": "2026-11-16T14:12:46",
+  "inputs": {
+    "meta/translate-prompt.md": {
+      "present": true,
+      "sha256": "92ce7ba9e95c9ec13f92a156404b8087f2295a87a9de5719907d0b3d988a027a",
+      "bytes": 4858
+    },
+    "meta/style.md": {
+      "present": true,
+      "sha256": "a3b232e554e325352bd3e1847cea6454bb509bcd14b8d87818aeaddb39ae7f8e",
+      "bytes": 8375
+    },
+    "meta/glossary.md": {
+      "present": true,
+      "sha256": "c77d6ac56fbf98e2e09c746b8406072df2f3f61ec032ca1bbb6a4cd1dd701fe4",
+      "bytes": 14091
+    },
+    "meta/examples.md": {
+      "present": true,
+      "sha256": "f74086497879a972b28940f8446ef8cbe87780f0b3c3c8eca1a69d9dbc116288",
+      "bytes": 3933
+    },
+    "tools/make-prompt.py": {
+      "present": true,
+      "sha256": "1d84f8d03527d5902b43bb7bef7cddb08470c88cee3a34bdcf1ec77267ed15d6",
+      "bytes": 1502
+    }
+  },
+  "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+  "environment": {
+    "AGENTS.md": {
+      "present": true,
+      "sha256": "de2567a6a3bc1a4ecc92c2f4b1c61874534becc4eee76a4c7eb92711bd90eccf",
+      "bytes": 13579
+    }
+  },
+  "chapters": {
+    "06-ch01": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "d736e9640a2b2e259240f1389ee9fae8540d2cb803e69cb7e617d46273c20edd",
+      "at": "2026-11-16T14:12:46"
+    }
+  }
+}

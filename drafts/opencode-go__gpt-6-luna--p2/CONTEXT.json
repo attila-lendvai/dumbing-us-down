@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "model": "opencode-go/gpt-6-luna",
+  "version": "p2",
+  "created": "2026-11-15T18:45:39",
+  "inputs": {
+    "meta/translate-prompt.md": {
+      "present": true,
+      "sha256": "92ce7ba9e95c9ec13f92a156404b8087f2295a87a9de5719907d0b3d988a027a",
+      "bytes": 4858
+    },
+    "meta/style.md": {
+      "present": true,
+      "sha256": "a3b232e554e325352bd3e1847cea6454bb509bcd14b8d87818aeaddb39ae7f8e",
+      "bytes": 8375
+    },
+    "meta/glossary.md": {
+      "present": true,
+      "sha256": "c77d6ac56fbf98e2e09c746b8406072df2f3f61ec032ca1bbb6a4cd1dd701fe4",
+      "bytes": 14091
+    },
+    "meta/examples.md": {
+      "present": true,
+      "sha256": "f74086497879a972b28940f8446ef8cbe87780f0b3c3c8eca1a69d9dbc116288",
+      "bytes": 3933
+    },
+    "tools/make-prompt.py": {
+      "present": true,
+      "sha256": "1d84f8d03527d5902b43bb7bef7cddb08470c88cee3a34bdcf1ec77267ed15d6",
+      "bytes": 1502
+    }
+  },
+  "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+  "environment": {
+    "AGENTS.md": {
+      "present": true,
+      "sha256": "de2567a6a3bc1a4ecc92c2f4b1c61874534becc4eee76a4c7eb92711bd90eccf",
+      "bytes": 13579
+    }
+  },
+  "chapters": {
+    "06-ch01": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "d736e9640a2b2e259240f1389ee9fae8540d2cb803e69cb7e617d46273c20edd",
+      "at": "2026-11-15T23:48:18"
+    },
+    "11-extra_bonus_chapter": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "2958708031608b84bf12410279312dd8bb4471a5f3c4bed828f001a9e3c266e9",
+      "at": "2026-11-16T00:01:18"
+    },
+    "01-fm01": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": null,
+      "at": "2026-11-15T23:42:19"
+    },
+    "02-copyright": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "c3efd4f3fe420d5a6701c8089e2cea78b3f2cdfbab2dcb548d424ad6d931e942",
+      "at": "2026-11-15T23:44:14"
+    },
+    "03-dedication": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "d1f5d8829ff4e325475b9ab3663cb44425f574bf3ee4729c306521846f4189d0",
+      "at": "2026-11-15T23:44:46"
+    },
+    "04-foreword": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "fcb5abf51d92b18d0f26d74a27b42df179158f749f40dc2291128056098608b4",
+      "at": "2026-11-15T23:45:13"
+    },
+    "05-preface": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "2dcab287a33b3d2fe25ecbe6bd21bd5eeff6bcf58badb1e12a6bb1630558a54b",
+      "at": "2026-11-15T23:47:05"
+    },
+    "07-ch02": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "bf8bca946fbb6629d8d5ad178c1aa36d243152219d0a21f4edbae5130bec8042",
+      "at": "2026-11-15T23:50:19"
+    },
+    "08-ch03": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "22db8d7366cb3bc0aa2dee8864f441793588328349778c967ff44801b07b14cb",
+      "at": "2026-11-15T23:51:53"
+    },
+    "09-ch04": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "77f39f42645410dcbf9672935af43f749cda6a0c3cd3ea55a371398495d070ec",
+      "at": "2026-11-15T23:54:09"
+    },
+    "10-ch05": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "4f42a48388bcbde5a276b320fc3a23f56f7e8adba149bcd02f7c35e4c06fdd28",
+      "at": "2026-11-15T23:58:19"
+    },
+    "12-afterword": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "571d6efe618c63ee5dccedcf55d3885c95c0e0b72ce51f0555d1531562584453",
+      "at": "2026-11-16T00:03:23"
+    },
+    "13-postscript01": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "e5d1df0d0d6de58ebc22937c2069ac4d83c6a308f55652e69f1f167c78068bd3",
+      "at": "2026-11-16T00:05:26"
+    },
+    "14-postscript02": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "0181662acd1710221be6df5d95c202513fdbc6101bccd00c7f4e1a24a1798ee5",
+      "at": "2026-11-16T00:06:54"
+    },
+    "15-bm01": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "f4f0d5d24dbbcd8d78ac6f4ac16964880afff5fcbf70f07d443761fccaa0298e",
+      "at": "2026-11-16T00:07:21"
+    },
+    "16-bm02": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "263668b19936bb9c04bb5f7e4450f4860663d9564e06ceae32d4b7dd4832b1ef",
+      "at": "2026-11-16T00:07:59"
+    },
+    "17-bm03": {
+      "digest": "c8bad9b998aa065e971399a08dc411d9648e93155aba0361d62f8afcc571b09e",
+      "summaries": "0a4d8358fa4c3c7d12a5b4f993282e8d98364f6d7728d52945ce9d6043f7b498",
+      "previous": "d60630ea8e78ca0353870486b473db6d46829b2ef25504dd0f33afa619d8e2f5",
+      "at": "2026-11-16T00:09:16"
+    }
+  }
+}
