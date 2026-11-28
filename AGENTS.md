@@ -191,15 +191,15 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   a workflow artifact when all chapters are adopted.
 - `.github/workflows/release.yml` (push of a `YYYY-MM-DD` tag) repeats the
   setup, runs `FILL= make epub` so a missing chapter fails instead of being
-  filled, and refuses to publish unless both final files
-  (`out/dumbing-us-down-gatto-hu.epub` and `…-hu-bilingual.epub`) exist (a
-  `-draft` name means unreviewed segments). It then creates a release titled
-  after the tag and attaches the two EPUBs plus their `.sha256` files.
+  filled, and publishes whichever editions the build produced (final,
+  `-draft`, or `-preview`), attaching each with a `.sha256`. A draft or
+  preview build logs a warning and the review progress but is still released.
 - `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 5.4.0. Epubcheck
   is invoked through `java -jar`, which avoids broken distro wrappers.
 - Drafts are gitignored, so CI cannot fill missing chapters; releases need
-  every chapter committed in `src/hu/` and all segments reviewed in
-  `state/review.json`. Keep the date tag in `Europe/Budapest`.
+  every chapter committed in `src/hu/`. Review may be incomplete: the
+  published files then carry `-draft` (or `-preview` for a filled build).
+  Keep the date tag in `Europe/Budapest`.
 
 ## Design/tool notes
 

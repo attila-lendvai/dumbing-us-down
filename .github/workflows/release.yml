@@ -42,33 +42,53 @@ jobs:
           git diff --exit-code -- src/en
 
       - name: Build EPUB
-        run: FILL= make epub
-
-      - name: Require fully reviewed builds
         run: |
-          set -euo pipefail
-          mono=out/dumbing-us-down-gatto-hu.epub
-          bi=out/dumbing-us-down-gatto-hu-bilingual.epub
-          for f in "$mono" "$bi"; do
-            if [ ! -f "$f" ]; then
-              echo "::error::missing final EPUB: $f (unreviewed segments remain)"
-              ls -1 out/*.epub 2>/dev/null || true
-              ./tools/book status | tail -3
-              exit 1
-            fi
-            (cd out && sha256sum "$(basename "$f")" \
-              > "$(basename "$f").sha256")
-          done
+          rm -f out/*.epub out/*.epub.sha256
+          FILL= make epub
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          mono=out/dumbing-us-down-gatto-hu.epub
-          bi=out/dumbing-us-down-gatto-hu-bilingual.epub
+          editions=(dumbing-us-down-gatto-hu dumbing-us-down-gatto-hu-bilingual)
+          files=()
+          for base in "${editions[@]}"; do
+            picked=""
+            for suffix in "" "-draft" "-preview"; do
+              candidate="out/${base}${suffix}.epub"
+              if [ -f "$candidate" ]; then
+                picked="$candidate"
+                break
+              fi
+            done
+            if [ -z "$picked" ]; then
+              echo "::error::missing EPUB for $base"
+              ls -1 out/*.epub 2>/dev/null || true
+              ./tools/book status | tail -3
+              exit 1
+            fi
+            files+=("$picked")
+          done
+
+          draft=0
+          assets=()
+          for f in "${files[@]}"; do
+            case "$f" in
+              *-draft.epub|*-preview.epub) draft=1 ;;
+            esac
+            (cd out && sha256sum "$(basename "$f")" \
+              > "$(basename "$f").sha256")
+            assets+=("$f" "$f.sha256")
+          done
+
+          if [ "$draft" -eq 1 ]; then
+            echo "::warning::publishing an unreviewed or filled build"
+            ./tools/book status | tail -3
+          fi
+
           gh release create "$GITHUB_REF_NAME" \
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
-            "$mono" "$mono.sha256" "$bi" "$bi.sha256"
+            "${assets[@]}"

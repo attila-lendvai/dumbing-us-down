@@ -208,13 +208,14 @@ GitHub Actions runs two workflows:
   and cover from `english.epub`, verifies that `src/en/` is unchanged, checks
   the adopted chapters, and builds the EPUB as a workflow artifact once every
   chapter is adopted. The artifact can be a `-draft` build.
-- **Release** (push of a `YYYY-MM-DD` tag): builds the EPUB and publishes it
-  as a release named after the tag, with a `.sha256` checksum.
+- **Release** (push of a `YYYY-MM-DD` tag): builds the Hungarian and bilingual
+  EPUBs and publishes them as a release named after the tag, with a `.sha256`
+  checksum for each.
 
-A release requires every chapter to be adopted in `src/hu/` and every segment
-to be reviewed. The workflow builds with `FILL=`, so a chapter missing from
-`src/hu/` fails the build and any unreviewed segment leaves a `-draft` suffix;
-either way nothing is published.
+A release requires every chapter to be adopted in `src/hu/`; the workflow
+builds with `FILL=`, so a missing chapter fails the build. The review does not
+have to be finished: unreviewed segments leave a `-draft` suffix on both
+EPUBs, and those draft files are published too.
 
 ```bash
 tag="$(TZ=Europe/Budapest date +%F)"
