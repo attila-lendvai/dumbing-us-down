@@ -1,6 +1,7 @@
 out/
 src/images/
-meta/cover.jpg
+meta/cover-en.jpg
+tools/cache/
 state/segments.json
 state/scan.md
 state/*.tmp

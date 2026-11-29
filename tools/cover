@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Render the Hungarian cover from the textless artwork.
+
+`meta/cover-base.png` is the publisher's cover with all lettering painted
+out (see AGENTS.md).  This script typesets the Hungarian title, subtitle,
+author and foreword onto it and writes `meta/cover-hu.jpg`.
+
+The display face is EB Garamond, which is not part of the repository: it is
+downloaded into `tools/cache/fonts` on first use (the resulting JPEG is
+committed, so normal EPUB builds never need it).  Set FONT_DIR to use a
+local copy.
+"""
+
+import hashlib
+import os
+import sys
+import urllib.parse
+import urllib.request
+from functools import lru_cache
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+META = ROOT / "meta"
+CACHE = ROOT / "tools" / "cache" / "fonts"
+
+BASE = META / "cover-base.png"
+OUT = META / "cover-hu.jpg"
+SIZE = (1067, 1600)
+
+GIT_COMMIT = "f8c1d3d6cc75e30d77130bdcbfbff27e3b6233fe"
+FONT_URL = ("https://raw.githubusercontent.com/google/fonts/" + GIT_COMMIT
+            + "/ofl/ebgaramond/")
+FONTS = {
+    "EBGaramond[wght].ttf": "ef9512f92f6d579e5dc75af59a5a4b1b8b47d2eda89e00b954d44520e5369027",
+    "EBGaramond-Italic[wght].ttf": "bba2c4499c93c9612b90b9825d32b07da52fce2fe57562a1eb6b833553f93c4e",
+}
+
+GOLD_TOP = (255, 253, 236)
+GOLD_BOTTOM = (252, 223, 143)
+RIM = (120, 88, 36)
+LIT = (255, 251, 226)
+INK_WHITE = (255, 255, 255)
+SHADOW = (28, 22, 14)
+
+# The small caps of EB Garamond are noticeably smaller than the capitals,
+# so the title's lowercase is set a little larger than the initial.
+SC_RATIO = 1.14
+
+# Layout on the 1067x1600 canvas, matching the publisher's cover.
+TITLE = dict(text="Elbutításunk", mode="title", centre=(533, 752), height=118,
+             tracking=8, max_width=890, gold=True)
+SUBTITLE_1 = dict(text="a kötelező oktatás", mode="sc", centre=(533, 1072),
+                  height=44, tracking=12, max_width=850)
+SUBTITLE_2 = dict(text="rejtett tanterve", mode="sc", centre=(533, 1148),
+                  height=44, tracking=12, max_width=850)
+AUTHOR = dict(text="JOHN TAYLOR GATTO", mode="caps", centre=(533, 1374),
+              height=54, tracking=8, max_width=930, gold=True)
+FOREWORD = dict(label="Előszó:", name="zachary slayback", centre=(533, 1472),
+                height=24, tracking=5, label_size=41, gap=7)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def font_path(name):
+    override = os.environ.get("FONT_DIR")
+    if override:
+        path = Path(override) / name
+        if not path.exists():
+            sys.exit(f"FONT_DIR is set but {path} is missing")
+        return path
+    path = CACHE / name
+    want = FONTS[name]
+    if path.exists() and sha256(path) == want:
+        return path
+    CACHE.mkdir(parents=True, exist_ok=True)
+    url = FONT_URL + urllib.parse.quote(name)
+    print(f"fetching {url}")
+    tmp = path.with_suffix(path.suffix + ".part")
+    try:
+        urllib.request.urlretrieve(url, tmp)
+    except OSError as e:
+        sys.exit(f"cannot download {name}: {e}\n"
+                 "The font is only needed to rebuild the cover; `make epub` "
+                 "does not need it.  Point FONT_DIR at a local copy instead.")
+    if sha256(tmp) != want:
+        tmp.unlink()
+        sys.exit(f"downloaded {name} does not match the pinned checksum")
+    tmp.replace(path)
+    return path
+
+
+@lru_cache(maxsize=None)
+def font(size, italic=False, weight=500):
+    f = ImageFont.truetype(str(font_path(
+        "EBGaramond-Italic[wght].ttf" if italic else "EBGaramond[wght].ttf")),
+        size)
+    f.set_variation_by_axes([weight])
+    return f
+
+
+def feats(mode, index):
+    if mode == "title":
+        return None if index == 0 else ["smcp"]
+    if mode == "sc":
+        return ["smcp"]
+    return None                       # caps
+
+
+def glyph_font(mode, index, size):
+    return font(size if (mode != "title" or index == 0)
+                else size * SC_RATIO)
+
+
+def render_into(canvas, text, mode, size, tracking, x, baseline):
+    d = ImageDraw.Draw(canvas)
+    for i, ch in enumerate(text):
+        f = glyph_font(mode, i, size)
+        d.text((x, baseline), ch, font=f, fill=255,
+               features=feats(mode, i), anchor="ls")
+        x += f.getlength(ch, features=feats(mode, i)) + tracking
+    return x - tracking
+
+
+def text_width(text, mode, size, tracking):
+    total = 0.0
+    for i, ch in enumerate(text):
+        total += glyph_font(mode, i, size).getlength(
+            ch, features=feats(mode, i))
+    return total + tracking * (len(text) - 1)
+
+
+def draw(text, mode, size, tracking):
+    """Render `text` into a cropped alpha strip, descenders included."""
+    pad = int(size * 2)
+    canvas = Image.new("L", (int(size * len(text) * 2.4) + pad * 2,
+                             int(size * 4)), 0)
+    render_into(canvas, text, mode, size, tracking, pad,
+                int(size * 2.5))
+    return canvas.crop(canvas.getbbox())
+
+
+def fit(cfg):
+    """Size the text so its cap height is cfg['height'] and fits max_width."""
+    text, mode, tracking = cfg["text"], cfg["mode"], cfg["tracking"]
+    size = 100.0
+    for _ in range(40):
+        h = draw("H", mode, size, 0).height
+        size *= cfg["height"] / h
+        if draw(text, mode, size, tracking).width <= cfg["max_width"]:
+            break
+        size *= cfg["max_width"] / draw(text, mode, size, tracking).width
+    return size, draw(text, mode, size, tracking)
+
+
+def place(alpha, centre):
+    out = Image.new("L", SIZE, 0)
+    out.paste(alpha, (round(centre[0] - alpha.width / 2),
+                      round(centre[1] - alpha.height / 2)))
+    return out
+
+
+def gold_gradient(box):
+    x0, y0, x1, y1 = box
+    h = max(1, y1 - y0)
+    grad = Image.new("RGB", (1, h))
+    for y in range(h):
+        t = y / h
+        grad.putpixel((0, y), tuple(
+            round(a + (b - a) * t) for a, b in zip(GOLD_TOP, GOLD_BOTTOM)))
+    canvas = Image.new("RGB", SIZE)
+    canvas.paste(grad.resize((x1 - x0, h)), (x0, y0))
+    return canvas
+
+
+def offset(alpha, dx, dy):
+    out = Image.new("L", SIZE, 0)
+    out.paste(alpha, (dx, dy))
+    return out
+
+
+def letterpress(alpha, gold):
+    box = alpha.getbbox()
+    fill = gold_gradient(box) if gold else Image.new("RGB", SIZE, INK_WHITE)
+    out = Image.new("RGB", SIZE, (0, 0, 0))
+    out.paste(fill, (0, 0), alpha)
+
+    shadow = offset(alpha, 3, 3).filter(ImageFilter.GaussianBlur(2))
+    out.paste(Image.new("RGB", SIZE, SHADOW), (0, 0),
+              shadow.point(lambda v: v // 4))
+
+    ring = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(3)), alpha)
+    out.paste(Image.new("RGB", SIZE, RIM), (0, 0),
+              ring.point(lambda v: v // 8))
+
+    lit = ImageChops.subtract(alpha, offset(alpha, 1, 1))
+    out.paste(Image.new("RGB", SIZE, LIT), (0, 0),
+              lit.point(lambda v: v // 2))
+    return out, alpha
+
+
+def foreword():
+    label = FOREWORD["label"] + " "
+    fi = font(FOREWORD["label_size"], italic=True)
+    cfg = dict(text=FOREWORD["name"], mode="sc",
+               tracking=FOREWORD["tracking"], height=FOREWORD["height"],
+               max_width=470)
+    size, _ = fit(cfg)
+    pad = int(size * 2)
+    baseline = pad + int(size) + 10
+    width = (int(fi.getlength(label)) + FOREWORD["gap"]
+             + int(text_width(FOREWORD["name"], "sc", size,
+                              FOREWORD["tracking"])))
+    canvas = Image.new("L", (width + pad * 2, int(size * 4) + 40), 0)
+    ImageDraw.Draw(canvas).text((pad, baseline), label, font=fi, fill=255,
+                                anchor="ls")
+    render_into(canvas, FOREWORD["name"], "sc", size, FOREWORD["tracking"],
+                pad + fi.getlength(label) + FOREWORD["gap"], baseline)
+    return canvas.crop(canvas.getbbox())
+
+
+def main():
+    # The generated base sits a little darker than the publisher's cover;
+    # a gamma lift brings the artwork back to its original tonality.
+    lut = [round(255 * (v / 255) ** 0.88) for v in range(256)]
+    base = Image.open(BASE).convert("RGB")
+    base = Image.merge("RGB", [c.point(lut) for c in base.split()])
+    base = base.resize(SIZE, Image.LANCZOS)
+
+    def stamp(alpha, gold):
+        layer, mask = letterpress(alpha, gold)
+        base.paste(layer, (0, 0), mask)
+
+    for cfg in (TITLE, SUBTITLE_1, SUBTITLE_2, AUTHOR):
+        stamp(place(fit(cfg)[1], cfg["centre"]), cfg.get("gold", False))
+    stamp(place(foreword(), FOREWORD["centre"]), False)
+
+    base.save(OUT, quality=92, subsampling=1)
+    print(f"wrote {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

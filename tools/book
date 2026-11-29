@@ -448,7 +448,7 @@ def cmd_extract(args):
                 data = z.read(name)
                 (IMAGES / Path(name).name).write_bytes(data)
                 if Path(name).name == "cover.jpg":
-                    (META / "cover.jpg").write_bytes(data)
+                    (META / "cover-en.jpg").write_bytes(data)
 
     save_segments({"generated": now(), "source": src.name,
                    "chapters": chapters})
@@ -1487,6 +1487,17 @@ def run_epubcheck(path):
         die("epubcheck reported errors", 1)
 
 
+def cover_image():
+    """The translated cover if it exists, else the one extracted from the
+    source EPUB.  `book extract` only ever writes meta/cover-en.jpg."""
+    for name in ("cover-hu.jpg", "cover-hu.png"):
+        path = META / name
+        if path.exists():
+            return path
+    path = META / "cover-en.jpg"
+    return path if path.exists() else None
+
+
 def build_bilingual(chapters, sources, out, layout, order, rev=None):
     css = META / f"bilingual-{layout}.css"
     review = META / "review.css"
@@ -1500,8 +1511,9 @@ def build_bilingual(chapters, sources, out, layout, order, rev=None):
            "--toc", "--toc-depth=1", "--css", str(css),
            "--css", str(review),
            f"--resource-path={HU}", "-o", str(out)]
-    if (META / "cover.jpg").exists():
-        cmd += ["--epub-cover-image", str(META / "cover.jpg")]
+    cover = cover_image()
+    if cover:
+        cmd += ["--epub-cover-image", str(cover)]
     cmd += files
     print("\nrunning:", " ".join(cmd), flush=True)
     if subprocess.run(cmd).returncode:
@@ -1588,8 +1600,9 @@ def cmd_build(args):
                "--toc", "--toc-depth=1",
                "--css", str(base_css), "--css", str(review_css),
                f"--resource-path={HU}", "-o", str(out)]
-    if (META / "cover.jpg").exists():
-        cmd += ["--epub-cover-image", str(META / "cover.jpg")]
+    cover = cover_image()
+    if cover:
+        cmd += ["--epub-cover-image", str(cover)]
     cmd += files
     print("running:", " ".join(cmd), flush=True)
     p = subprocess.run(cmd)

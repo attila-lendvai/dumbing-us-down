@@ -14,7 +14,7 @@ MERGE ?=
 FORCE ?=
 ALLOW_REF ?=
 
-.PHONY: extract check status draft compare adopt review scan epub tag refs refs-check context context-check lint help
+.PHONY: extract check status draft compare adopt review scan epub cover tag refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -28,6 +28,8 @@ help:
 	@echo "                          -draft if unreviewed, -preview if filled"
 	@echo "                          FILL= disables filling; LAYOUT=columns"
 	@echo "                          for side-by-side blocks"
+	@echo "make cover                rebuild meta/cover-hu.jpg from the textless"
+	@echo "                          artwork (fetches EB Garamond on first use)"
 	@echo "make tag                  force-set today's date tag ($(TAG))"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
@@ -67,6 +69,9 @@ scan:
 epub:
 	./tools/book build $(if $(FILL),--fill $(FILL) --version $(VERSION)) \
 		--layout $(LAYOUT)
+
+cover:
+	./tools/cover
 
 tag:
 	git tag -f -a "$(TAG)" -m "$(TAG)"

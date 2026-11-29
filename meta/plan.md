@@ -37,7 +37,9 @@ meta/plan.md              this file
 meta/style.md             Hungarian style guide
 meta/glossary.md          EN → HU term decisions
 meta/meta.yaml            EPUB metadata
-meta/cover.jpg            extracted cover
+meta/cover-en.jpg         cover extracted from english.epub (generated)
+meta/cover-base.png       textless cover artwork used by tools/cover
+meta/cover-hu.jpg         translated cover, used by both EPUB builds
 meta/translate-prompt.md  prompt used by tools/draft.sh
 src/en/NN-id.md           extracted English chapters (frozen)
 src/hu/NN-id.md           adopted Hungarian translation (edited during review)
