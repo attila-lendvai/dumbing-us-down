@@ -236,7 +236,9 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   `halftitle`, `title`, converts XHTML → pandoc JSON, then:
   strips `pagebreak` spans, unwraps `smallcaps`/all `Span`s, unwraps `Div`s
   and `Figure`s, drops raw HTML, unwraps `Strong` inside headings. Output is
-  GFM. Image refs stay `../images/NAME`, images are copied to `src/images/`.
+  GFM. Image refs stay `../images/NAME`; only the images the chapters
+  reference are copied to `src/images/`, and the publisher's cover goes to
+  `meta/cover-en.jpg`.
 - **Build** uses `--resource-path=src/hu`; that is what makes `../images/…`
   resolve to `src/images/…` (pandoc resolves against the working directory,
   not the input file). Do not remove it. `--epub-cover-image` uses

@@ -407,6 +407,7 @@ def cmd_extract(args):
         IMAGES.mkdir(parents=True, exist_ok=True)
         chapters = {}
         seq = 0
+        image_refs = set()
         for idref in spine:
             item = manifest.get(idref)
             if not item or idref in SKIP_IDS:
@@ -425,6 +426,8 @@ def cmd_extract(args):
             md_text = ast_to_markdown(doc)
             out = EN / f"{name}.md"
             out.write_text(md_text, encoding="utf-8")
+            image_refs.update(re.findall(r"\.\./images/([A-Za-z0-9._-]+)",
+                                         md_text))
 
             # segment index from the final markdown (what translations see)
             segs = make_segments(pandoc_json(md_text)["blocks"])
@@ -442,13 +445,26 @@ def cmd_extract(args):
             }
             print(f"  {name}.md  {len(segs):4d} segments  {title or idref}")
 
-        # images (shared; markdown references ../images/NAME)
-        for name in z.namelist():
-            if "/images/" in name and not name.endswith("/"):
-                data = z.read(name)
-                (IMAGES / Path(name).name).write_bytes(data)
-                if Path(name).name == "cover.jpg":
-                    (META / "cover-en.jpg").write_bytes(data)
+        # Only the images the chapters reference are content.  The cover is
+        # publication metadata, passed to pandoc separately, so it lives in
+        # meta/ and is never copied into src/images.
+        shared = {Path(name).name: name for name in z.namelist()
+                  if "/images/" in name and not name.endswith("/")}
+        missing = sorted(image_refs - shared.keys())
+        if missing:
+            die("referenced images missing from source: " + ", ".join(missing))
+        for name in sorted(image_refs):
+            (IMAGES / name).write_bytes(z.read(shared[name]))
+        if "cover.jpg" in shared:
+            (META / "cover-en.jpg").write_bytes(z.read(shared["cover.jpg"]))
+
+        # the directory is generated, so drop images nothing references
+        keep = set(image_refs)
+        for path in IMAGES.iterdir():
+            if (path.is_file() and path.name not in keep
+                    and path.suffix.lower() in
+                    {".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp"}):
+                path.unlink()
 
     save_segments({"generated": now(), "source": src.name,
                    "chapters": chapters})
