@@ -1,5 +1,5 @@
 {
- "cursor": "01:029",
+ "cursor": "04:004",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -35,7 +35,8 @@
   },
   "06:004": {
    "status": "reviewed",
-   "ts": "2026-11-26T20:04:29"
+   "note": "",
+   "ts": "2026-12-02T18:04:33"
   },
   "06:005": {
    "picked": "b",
@@ -65,8 +66,9 @@
    "ts": "2026-11-26T21:58:13"
   },
   "06:011": {
-   "status": "reviewed",
-   "ts": "2026-11-26T22:33:24"
+   "status": "flagged",
+   "note": "fátyol?",
+   "ts": "2026-12-02T18:24:30"
   },
   "06:012": {
    "status": "reviewed",
@@ -131,7 +133,7 @@
   },
   "06:026": {
    "status": "reviewed",
-   "ts": "2026-11-28T19:16:54"
+   "ts": "2026-12-02T18:16:53"
   },
   "01:001": {
    "picked": "b",
@@ -250,6 +252,138 @@
   "01:029": {
    "status": "reviewed",
    "ts": "2026-11-29T15:18:44"
+  },
+  "06:027": {
+   "status": "reviewed",
+   "ts": "2026-12-02T18:21:34"
+  },
+  "06:028": {
+   "picked": "a",
+   "status": "reviewed",
+   "ts": "2026-12-02T18:44:10"
+  },
+  "06:029": {
+   "status": "reviewed",
+   "ts": "2026-12-02T18:48:53"
+  },
+  "06:030": {
+   "status": "reviewed",
+   "ts": "2026-12-02T18:49:03"
+  },
+  "06:031": {
+   "picked": "a",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:16:07"
+  },
+  "01:030": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:19:50"
+  },
+  "01:031": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:20:05"
+  },
+  "01:032": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:20:58"
+  },
+  "01:033": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:21:11"
+  },
+  "01:034": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:23:49"
+  },
+  "01:035": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:23:55"
+  },
+  "01:036": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:26:05"
+  },
+  "01:037": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:26:13"
+  },
+  "01:038": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:27:42"
+  },
+  "01:039": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:27:50"
+  },
+  "01:040": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:28:57"
+  },
+  "01:041": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:29:08"
+  },
+  "01:042": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:30:37"
+  },
+  "01:043": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:30:41"
+  },
+  "01:044": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:31:56"
+  },
+  "01:045": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:32:02"
+  },
+  "01:046": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:32:44"
+  },
+  "01:047": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:32:46"
+  },
+  "01:048": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:33:19"
+  },
+  "01:049": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:33:38"
+  },
+  "04:001": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:44:29"
+  },
+  "04:002": {
+   "picked": "b",
+   "status": "reviewed",
+   "ts": "2026-12-02T19:44:37"
+  },
+  "04:003": {
+   "status": "reviewed",
+   "ts": "2026-12-02T19:45:02"
+  },
+  "04:004": {
+   "status": "reviewed",
+   "ts": "2026-12-02T20:17:39"
   }
  },
  "chapters": {
@@ -264,6 +398,12 @@
    "version": "p2",
    "adopted": "2026-11-29T15:02:32",
    "merged_with": "opencode-go/gpt-6-luna"
+  },
+  "04-foreword": {
+   "model": "drafts/opencode__gpt-6.1-sol--p1",
+   "version": "p2",
+   "adopted": "2026-12-02T19:44:27",
+   "merged_with": "drafts/opencode-go__gpt-6-luna--p2"
   }
  }
 }
