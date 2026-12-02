@@ -708,15 +708,22 @@ def _read_line_raw(prompt=""):
     return text.strip()
 
 
-def read_line(prompt=""):
+def read_line(prompt="", initial=""):
     """Read one line of free text; None on end of input or Ctrl-C.
 
     On a tty this is input(), so readline provides the usual editing: arrows,
-    home/end, history.  Pipes and terminals that fail to decode the input fall
-    back to the raw byte reader.
+    home/end, history.  A non-empty `initial` is inserted at the start of the
+    line, ready to edit.  Pipes and terminals that fail to decode the input
+    fall back to the raw byte reader.
     """
     if not sys.stdin.isatty():
         return _read_line_raw(prompt)
+    hook = None
+    if initial and readline is not None:
+        def hook():
+            readline.insert_text(initial)
+            readline.redisplay()
+        readline.set_startup_hook(hook)
     try:
         text = input(prompt)
     except (EOFError, KeyboardInterrupt):
@@ -724,6 +731,9 @@ def read_line(prompt=""):
     except UnicodeDecodeError:
         print("\n(input could not be decoded; please type it again)")
         return _read_line_raw("")
+    finally:
+        if hook is not None:
+            readline.set_startup_hook()
     text = text.strip()
     if "\ufffd" in text:
         text = text.replace("\ufffd", "")
@@ -897,7 +907,10 @@ def cmd_review(args):
         elif key == "f" or key.startswith("f "):
             note = key[1:].strip() if key.startswith("f ") else ""
             if not note:
-                note = read_line("note: ") or ""
+                entry = rev["segments"].get(sid, {})
+                initial = (entry.get("note", "")
+                           if entry.get("status") == "flagged" else "")
+                note = read_line("note: ", initial=initial) or ""
             rev["segments"][sid] = {"status": "flagged", "note": note,
                                     "ts": now()}
             i += 1
@@ -1303,7 +1316,10 @@ def cmd_compare(args):
                     continue
                 note = rest
                 if not note:
-                    note = read_line("note: ") or ""
+                    entry = rev["segments"].get(sid, {})
+                    initial = (entry.get("note", "")
+                               if entry.get("status") == "flagged" else "")
+                    note = read_line("note: ", initial=initial) or ""
                 rev["segments"][sid] = {
                     "status": "flagged", "note": note, "ts": now()}
                 rev["cursor"] = sid
