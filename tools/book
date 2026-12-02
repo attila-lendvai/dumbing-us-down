@@ -272,6 +272,16 @@ def fallback_title(idref):
     return TITLE_OVERRIDES.get(idref, idref)
 
 
+def text_inlines(text):
+    """Turn plain text into a list of pandoc inlines (words and spaces)."""
+    out = []
+    for i, word in enumerate(text.split()):
+        if i:
+            out.append({"t": "Space"})
+        out.append({"t": "Str", "c": word})
+    return out
+
+
 def clean_inlines(xs):
     out = []
     for x in xs:
@@ -425,6 +435,16 @@ def cmd_extract(args):
             blocks = doc["blocks"]
             if not blocks:
                 continue
+            if not any(b["t"] == "Header" for b in blocks):
+                # Pandoc starts a new EPUB chapter file at every level-1
+                # heading, so a page without one (copyright, dedication) is
+                # appended to the previous chapter and never reaches the TOC.
+                # Give such a page a heading of its own; the title comes from
+                # TITLE_OVERRIDES and is translated like any other heading.
+                blocks.insert(0, {
+                    "t": "Header",
+                    "c": [1, ["", [], []], text_inlines(fallback_title(idref))],
+                })
             seq += 1
             name = f"{seq:02d}-{idref}"
             md_text = ast_to_markdown(doc)

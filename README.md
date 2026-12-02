@@ -8,7 +8,7 @@ használt programokat, valamint magát a fordítást is.
 
 # Státusz
 
-Az eredeti angol bedolgozva (17 fejezet, 511 szegmens). A szójegyzék
+Az eredeti angol bedolgozva (17 fejezet, 513 szegmens). A szójegyzék
 nagyjából kész, és build-elhető az egészből egy piszkozat, aminek
 egyelőre a nagy része gépi fordítás.
 

@@ -109,6 +109,8 @@ not terminology (fragments, names, bibliographic matter) belong in
 | mass consumption | tömegfogyasztás | final | chapter 11, paired with mass production → tömegtermelés |
 | extra bonus chapter | Extra bónuszfejezet | final | the chapter 11 heading ("EXTRA BONUS CHAPTER"); not a recurring term, but it drifted across drafts (Különleges, Rendkívüli) |
 | prologue | prológus | final | "appeared as the prologue in…" (chapter 11); drafts kept writing előszó/előszóként |
+| copyright page | Impresszum | final | the page has no heading in the source, so `extract` synthesizes one; the page title is not a translation of "Copyright Page", and the body keeps "Szerzői jog ©" |
+| dedication page | Ajánlás | final | same synthesized heading; the page text is the dedication itself |
 | foreword | Előszó | final | the guest foreword (04-foreword, by Zachary Slayback); Hungarian books give this title to the piece written by someone else |
 | preface | A szerző előszava | final | the author's own preface (05-preface, "About the Author"); distinct from foreword so the two do not share a title |
 | schoolteaching | iskolai tanítás | final | "institutional schoolteaching is destructive"; contrast with teaching as an activity |

@@ -1,3 +1,5 @@
+# Impresszum
+
 Szerzői jog © 2017 John Taylor Gatto.  
 Az első kiadás © 1992 John Taylor Gatto. Minden jog fenntartva. Fordította: Lendvai Attila.
 

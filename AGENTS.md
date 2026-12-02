@@ -238,7 +238,12 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   and `Figure`s, drops raw HTML, unwraps `Strong` inside headings. Output is
   GFM. Image refs stay `../images/NAME`; only the images the chapters
   reference are copied to `src/images/`, and the publisher's cover goes to
-  `meta/cover-en.jpg`.
+  `meta/cover-en.jpg`. A spine document with no heading at all (the copyright
+  and dedication pages) gets a synthesized level-1 heading from
+  `TITLE_OVERRIDES`: pandoc starts a chapter file and a TOC entry only at an
+  `h1`, so without one those pages were folded into the previous chapter.
+  The heading is a page title, not a translation of a source heading, and it
+  counts as a segment like any other.
 - **Build** uses `--resource-path=src/hu`; that is what makes `../images/…`
   resolve to `src/images/…` (pandoc resolves against the working directory,
   not the input file). Do not remove it. `--epub-cover-image` uses
@@ -293,7 +298,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   `meta/epub.css` is a snapshot of pandoc 3.7.0.2's default `epub.css`, so
   adding `--css` does not drop the default typography.
 - **Chapter files** are named `NN-idref.md` (spine order): `06-ch01.md`,
-  `11-extra_bonus_chapter.md`, `17-bm03.md`. The 17 chapters / 511 segments
+  `11-extra_bonus_chapter.md`, `17-bm03.md`. The 17 chapters / 513 segments
   are the current index. `status` shows titles.
 - **Chapter selection** accepts the full name, the idref suffix, a numeric
   prefix, or a 1-based index (`book check ch01`).
@@ -321,7 +326,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 
 ## Current state (2026-10-23)
 
-- Extraction done: 17 chapters, 511 segments, images extracted, metadata
+- Extraction done: 17 chapters, 513 segments, images extracted, metadata
   written. Smoke test: adopting the English files as a fake translation
   produced a clean EPUB (0 errors/warnings); test artifacts were removed.
 - Model access verified: OpenCode Console is funded and works for

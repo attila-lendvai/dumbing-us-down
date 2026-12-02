@@ -1,3 +1,5 @@
+# Copyright
+
 Copyright © 2017 by John Taylor Gatto.  
 First edition © 1992 by John Taylor Gatto. All rights reserved.
 
