@@ -15,6 +15,10 @@ import hashlib
 import json
 import os
 import re
+try:
+    import readline  # noqa: F401  enables line editing for input()
+except ImportError:  # pragma: no cover - Unix only
+    readline = None
 import shutil
 import subprocess
 import sys
@@ -681,13 +685,13 @@ REVIEW_HELP = """\
 """
 
 
-def read_line(prompt=""):
-    """Read one line of free text; None on end of input or Ctrl-C.
+def _read_line_raw(prompt=""):
+    """Read a line as bytes; None on end of input or Ctrl-C.
 
-    Reads bytes because a lone invalid byte must not abort an interactive
-    session: without IUTF8 the tty erase key removes a single byte of a
-    multibyte character, leaving a fragment behind.  Such fragments are
-    dropped, since they are the remains of a character the user deleted.
+    Used for pipes and as a fallback when the terminal cannot decode the
+    input: without IUTF8 the erase key removes a single byte of a multibyte
+    character, leaving a fragment behind.  Such fragments are dropped, since
+    they are the remains of a character the user deleted.
     """
     if prompt:
         print(prompt, end="", flush=True)
@@ -702,6 +706,29 @@ def read_line(prompt=""):
         text = text.replace("\ufffd", "")
         print("(invalid UTF-8 bytes in the input were ignored)")
     return text.strip()
+
+
+def read_line(prompt=""):
+    """Read one line of free text; None on end of input or Ctrl-C.
+
+    On a tty this is input(), so readline provides the usual editing: arrows,
+    home/end, history.  Pipes and terminals that fail to decode the input fall
+    back to the raw byte reader.
+    """
+    if not sys.stdin.isatty():
+        return _read_line_raw(prompt)
+    try:
+        text = input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        return None
+    except UnicodeDecodeError:
+        print("\n(input could not be decoded; please type it again)")
+        return _read_line_raw("")
+    text = text.strip()
+    if "\ufffd" in text:
+        text = text.replace("\ufffd", "")
+        print("(invalid UTF-8 bytes in the input were ignored)")
+    return text
 
 
 def read_key():
