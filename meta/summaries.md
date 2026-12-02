@@ -11,7 +11,7 @@ Summarize earlier chapters only: this is the story *behind* the chapter being
 translated, not a description of it. Write content and framing, not polished
 prose — the translator must not be able to lift sentences from here.
 
-## 05-preface — Előszó
+## 05-preface — A szerző előszava
 
 Gatto bemutatja a hátterét: harminc év New York-i tanítás után a
 pennsylvaniai Monongahelából hozott önállóság és a manhattani társadalom

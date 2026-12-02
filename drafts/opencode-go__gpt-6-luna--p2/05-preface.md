@@ -1,4 +1,4 @@
-# Előszó
+# A szerző előszava
 
 A szerzőről
 
