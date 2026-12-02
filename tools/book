@@ -680,6 +680,7 @@ REVIEW_HELP = """\
   SPACE / r    re-read the chapter from disk (happens automatically on change)
   [ / ]        previous / next chapter
   F            jump to the next flagged segment
+  N            jump to the next unreviewed segment (skips flagged)
   ?            this help
   q            quit (saves the cursor)
 """
@@ -975,6 +976,18 @@ def cmd_review(args):
                 print("(no flagged segments)")
             else:
                 i = nxt
+        elif key == "N":
+            nxt = next((j for j in range(i + 1, total)
+                        if status_of(units[j]["seg"]["id"]) == "drafted"),
+                       None)
+            if nxt is None:
+                nxt = next((j for j in range(0, i)
+                            if status_of(units[j]["seg"]["id"]) == "drafted"),
+                           None)
+            if nxt is None:
+                print("(no unreviewed segments)")
+            else:
+                i = nxt
         elif key == "?":
             print(REVIEW_HELP)
         elif key in ("q", "quit"):
@@ -1023,6 +1036,17 @@ def raw_blocks(path):
 
 def write_blocks(path, blocks):
     Path(path).write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+
+
+FOOTNOTE_DEF = re.compile(r"^\[\^[^\]]+\]:")
+
+
+def split_defs(blocks):
+    """Separate footnote definitions: they are not top-level blocks."""
+    body, defs = [], []
+    for block in blocks:
+        (defs if FOOTNOTE_DEF.match(block.lstrip()) else body).append(block)
+    return body, defs
 
 
 def is_ref_dir(d):
@@ -1096,11 +1120,14 @@ def cmd_compare(args):
             warn(f"{name}: missing draft in "
                  f"{a_dir if a_blocks is None else b_dir}")
             continue
-        a_raw = raw_blocks(a_path)
-        b_raw = raw_blocks(b_path)
+        a_raw, _ = split_defs(raw_blocks(a_path))
+        b_raw, _ = split_defs(raw_blocks(b_path))
         hu_path = HU / f"{name}.md"
         hu_blocks = chapter_blocks(hu_path)
-        hu_raw = raw_blocks(hu_path) if hu_blocks is not None else None
+        if hu_blocks is not None:
+            hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
+        else:
+            hu_raw, hu_defs = None, []
         hu_mtime = hu_path.stat().st_mtime_ns if hu_path.exists() else None
         if hu_raw is not None and len(hu_raw) != len(en_blocks):
             warn(f"{name}: {len(hu_raw)} adopted block(s) vs "
@@ -1120,7 +1147,7 @@ def cmd_compare(args):
                 mtime = hu_path.stat().st_mtime_ns
                 if mtime != hu_mtime:
                     hu_blocks = chapter_blocks(hu_path)
-                    hu_raw = raw_blocks(hu_path)
+                    hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
                     hu_mtime = mtime
             en = r_block(en_blocks[i]) if i < len(en_blocks) else "(nincs)"
             a = r_block(a_blocks[i]) if i < len(a_blocks) else "(nincs)"
@@ -1168,7 +1195,7 @@ def cmd_compare(args):
                 i += 1
                 continue
             print(f"\n{grey}[a] A  [b] B  [e] edit  [Enter/d] done+next  "
-                  f"[n]ext  [p]rev  [u]ndo  [f]lag  [q]uit{reset}",
+                  f"[n]ext  [p]rev  [N]todo  [u]ndo  [f]lag  [q]uit{reset}",
                   flush=True)
             raw_key = read_key()
             if raw_key == "quit":
@@ -1213,7 +1240,7 @@ def cmd_compare(args):
                         "adopted": now(), "merged_with": args.b}
                     save_review(rev)
                     hu_blocks = chapter_blocks(hu_path)
-                    hu_raw = raw_blocks(hu_path)
+                    hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
                     hu_mtime = hu_path.stat().st_mtime_ns
                 new = src_raw[i]
                 if hu_raw[i] == new:
@@ -1221,7 +1248,7 @@ def cmd_compare(args):
                     continue
                 undo.append((name, i, hu_raw[i]))
                 hu_raw[i] = new
-                write_blocks(hu_path, hu_raw)
+                write_blocks(hu_path, hu_raw + hu_defs)
                 hu_blocks = chapter_blocks(hu_path)
                 hu_mtime = hu_path.stat().st_mtime_ns
                 touched.add(name)
@@ -1276,7 +1303,7 @@ def cmd_compare(args):
                     continue
                 undo.append((name, i, hu_raw[i]))
                 hu_raw[i] = new
-                write_blocks(hu_path, hu_raw)
+                write_blocks(hu_path, hu_raw + hu_defs)
                 hu_blocks = chapter_blocks(hu_path)
                 hu_mtime = hu_path.stat().st_mtime_ns
                 touched.add(name)
@@ -1292,12 +1319,12 @@ def cmd_compare(args):
                     continue
                 u_name, u_idx, old = undo.pop()
                 p = HU / f"{u_name}.md"
-                blocks = raw_blocks(p)
+                blocks, defs = split_defs(raw_blocks(p))
                 if u_idx >= len(blocks):
                     print("cannot undo: block is gone")
                     continue
                 blocks[u_idx] = old
-                write_blocks(p, blocks)
+                write_blocks(p, blocks + defs)
                 touched.add(u_name)
                 u_segs = segdata["chapters"][u_name]["segments"]
                 if u_idx < len(u_segs):
@@ -1310,6 +1337,21 @@ def cmd_compare(args):
                     hu_raw = blocks
                     hu_blocks = chapter_blocks(p)
                     hu_mtime = p.stat().st_mtime_ns
+            elif key == "N":
+                def drafted(j):
+                    return (j < len(segs)
+                            and rev["segments"].get(
+                                segs[j]["id"], {}).get("status",
+                                                       "drafted") == "drafted")
+                nxt = next((j for j in range(i + 1, n) if drafted(j)),
+                           None)
+                if nxt is None:
+                    nxt = next((j for j in range(0, i) if drafted(j)),
+                               None)
+                if nxt is None:
+                    print("(no unreviewed block left)")
+                else:
+                    i = nxt
             elif key == "f":
                 if not sid:
                     print("no segment on this block")
