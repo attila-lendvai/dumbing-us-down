@@ -171,8 +171,8 @@ legitimately as the book grows and never invalidate a chapter).
 5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f = flag
    (note), u = undo, s = skip, e = $EDITOR, g = goto id, SPACE/r = reload
    from disk (also automatic when the file's mtime changes), [ ] = chapter,
-   F = next flagged, N = next flagged or unreviewed, q = quit. The cursor
-   persists between sessions.
+   F = next flagged, N/P = next/previous flagged or unreviewed, q = quit.
+   The cursor persists between sessions.
 6. `make scan`, read `state/scan.md`, then flag/fix what matters.
 7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
 
