@@ -30,7 +30,20 @@ jobs:
         run: make check
 
       - name: Build EPUB
-        run: make epub
+        run: |
+          set -euo pipefail
+          make epub
+          first="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          sleep 2
+          rm -f out/dumbing-us-down-gatto-hu*.epub
+          make epub
+          second="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          if [ "$first" != "$second" ]; then
+            echo "::error::EPUB build is not reproducible"
+            diff <(printf '%s\n' "$first") <(printf '%s\n' "$second") || true
+            exit 1
+          fi
+          printf '%s\n' "$second"
 
       - name: Upload EPUB artifact
         uses: actions/upload-artifact@v7

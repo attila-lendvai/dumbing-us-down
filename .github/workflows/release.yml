@@ -19,6 +19,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify signed tag
+        env:
+          PUBLIC_KEY_URL: https://lendvai.name/attila.lendvai.aexpk
+          SIGNING_KEY_FPR: 5D5F45C7DFCD0A39
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          key="$(mktemp)"
+          gnupg="$(mktemp -d)"
+          trap 'rm -rf "$key" "$gnupg"' EXIT
+          chmod 700 "$gnupg"
+          curl -fsSL "$PUBLIC_KEY_URL" -o "$key"
+          fpr="$(GNUPGHOME="$gnupg" gpg --batch --with-colons \
+                   --import-options show-only --import "$key" 2>/dev/null |
+                 awk -F: '$1 == "pub" { print $5; exit }')"
+          if [ "$fpr" != "$SIGNING_KEY_FPR" ]; then
+            echo "::error::public key fingerprint '$fpr' does not match expected '$SIGNING_KEY_FPR'"
+            exit 1
+          fi
+          GNUPGHOME="$gnupg" gpg --batch --import "$key"
+          git fetch --force origin "refs/tags/${tag}:refs/tags/${tag}"
+          GNUPGHOME="$gnupg" git verify-tag "$tag"
+
       - name: Validate date tag
         run: |
           set -euo pipefail
@@ -42,9 +65,23 @@ jobs:
           git diff --exit-code -- src/en
 
       - name: Build EPUB
+        env:
+          BOOK_TAG: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
           rm -f out/*.epub out/*.epub.sha256
           make epub
+          first="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          sleep 2
+          rm -f out/dumbing-us-down-gatto-hu*.epub
+          make epub
+          second="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          if [ "$first" != "$second" ]; then
+            echo "::error::EPUB build is not reproducible"
+            diff <(printf '%s\n' "$first") <(printf '%s\n' "$second") || true
+            exit 1
+          fi
+          printf '%s\n' "$second"
 
       - name: Publish release
         env:
@@ -109,5 +146,22 @@ jobs:
             "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
             -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" \
             --jq .body)
-          gh release edit "$tag" --title "$tag" --notes "$notes" \
-            --draft=false
+          footer=$(cat <<'EOF'
+
+          ---
+
+          ### Verifying this release
+
+          This release was built from the signed tag by the release workflow.
+          The tag signature can be checked with the public key at
+          https://lendvai.name/attila.lendvai.aexpk:
+
+              curl -fsSL https://lendvai.name/attila.lendvai.aexpk | gpg --import
+              git fetch --tags origin && git verify-tag <tag>
+
+          The build is reproducible: rebuilding the tagged commit with the
+          pinned toolchain produces the same `.sha256` checksums.
+          EOF
+          )
+          gh release edit "$tag" --title "$tag" \
+            --notes "${notes}"$'\n\n'"${footer}" --draft=false

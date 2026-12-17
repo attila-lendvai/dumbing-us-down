@@ -217,25 +217,40 @@ GitHub Actions runs two workflows:
 
 - **CI** (pushes to `main`, pull requests): regenerates the gitignored images
   and cover from `english.epub`, verifies that `src/en/` is unchanged, checks
-  the adopted chapters, builds both editions (filling from the committed
-  drafts when chapters are missing), and uploads them as a workflow artifact.
-- **Release** (push of a `YYYY-MM-DD` tag): builds both editions and publishes
-  them as a release named after the tag, with a `.sha256` checksum for each.
-  Moving or force-pushing the same tag replaces that release; the latest
-  successful build wins.
+  the adopted chapters, builds both editions twice and checks that the `.epub`
+  checksums match (filling from the committed drafts when chapters are
+  missing), and uploads them as a workflow artifact.
+- **Release** (push of a signed `YYYY-MM-DD` tag): verifies the tag signature
+  against the public key at <https://lendvai.name/attila.lendvai.aexpk>,
+  builds both editions, checks their reproducibility, and publishes them as a
+  release named after the tag, with a `.sha256` checksum for each. Moving or
+  force-pushing the same tag replaces that release; the latest successful
+  build wins.
 
 A release needs every chapter either adopted in `src/hu/` or present in the
 default model's drafts (all drafts are committed). Review may be incomplete:
 those builds carry `-draft`, and missing chapters produce `-preview`; both are
 published.
 
+The build embeds the release tag/version as OPF metadata (`schema:version`),
+sets the edition date from the tag, uses a fixed `dc:identifier` per edition,
+and appends the Hungarian colophon (`meta/colophon.md`, including the tag) to
+both editions. Timestamps are derived from the tag/commit and the EPUB zip is
+normalized, so rebuilding a tagged commit with the pinned toolchain produces
+the same `.sha256` checksums. `BOOK_TAG=... make epub` overrides the version
+metadata for a local build.
+
+On the agent machine (no PGP key), `make tag` only creates a local unsigned
+date tag marker; do not push it. On the signing machine with your PGP key, run:
+
 ```bash
-make tag
-git push --force origin "$(TZ=Europe/Budapest date +%F)"
+make release                         # or: make release TAG=YYYY-MM-DD
 ```
 
-`make tag` force-moves the local date tag to `HEAD`; pushing it starts the
-release. Re-running it and force-pushing replaces today's release.
+`make release` fast-forwards `origin/main`, creates and verifies a signed date
+tag, and force-pushes the tag to start the release workflow. It accepts
+`TAG=`, `REMOTE=` (default `origin`) and `SIGNING_KEY=` (passed to `git tag
+-u`). Re-running it replaces that day's release.
 
 ## Before translating
 

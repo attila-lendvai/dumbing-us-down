@@ -25,7 +25,7 @@ import sys
 import textwrap
 import urllib.request
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1730,7 +1730,157 @@ def cover_image():
     return path if path.exists() else None
 
 
-def build_bilingual(chapters, sources, out, layout, order, rev=None):
+TAG_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def git_output(*args):
+    try:
+        p = subprocess.run(["git", *args], cwd=ROOT,
+                           capture_output=True, text=True)
+    except OSError:
+        return None
+    if p.returncode:
+        return None
+    return p.stdout.strip()
+
+
+def resolve_build_identity(explicit_tag=None):
+    """Return (version string, deterministic epoch, edition date).
+
+    An explicit tag (from BOOK_TAG or --tag) wins; otherwise use git describe.
+    The epoch comes from the tag/commit, never from the wall clock, so builds
+    of the same source are byte-for-byte reproducible.
+    """
+    commit = git_output("rev-parse", "HEAD")
+    exact = None
+    if explicit_tag:
+        version = explicit_tag
+        if commit:
+            tag_commit = git_output(
+                "rev-parse", "-q", "--verify", f"refs/tags/{version}^{{commit}}")
+            if tag_commit == commit:
+                exact = version
+    else:
+        described = git_output("describe", "--tags", "--always", "--dirty")
+        version = described or "unknown"
+        if described:
+            exact = git_output("describe", "--tags", "--exact-match", "HEAD")
+    epoch = None
+    if exact:
+        tagger = git_output(
+            "for-each-ref", "--format=%(taggerdate:unix)", f"refs/tags/{exact}")
+        if tagger and tagger.isdigit():
+            epoch = int(tagger)
+        else:
+            tagged = git_output("log", "-1", "--format=%ct", exact)
+            if tagged and tagged.isdigit():
+                epoch = int(tagged)
+    if epoch is None and commit:
+        committed = git_output("log", "-1", "--format=%ct", "HEAD")
+        if committed and committed.isdigit():
+            epoch = int(committed)
+    if epoch is None:
+        epoch = 0
+    if exact and TAG_DATE_RE.match(exact):
+        date = exact
+    elif TAG_DATE_RE.match(version):
+        date = version
+    else:
+        date = datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y-%m-%d")
+    return version, epoch, date
+
+
+def build_env(epoch):
+    env = os.environ.copy()
+    env["SOURCE_DATE_EPOCH"] = str(epoch)
+    env["TZ"] = "UTC"
+    env["LC_ALL"] = "C"
+    return env
+
+
+def colophon_text(version):
+    path = META / "colophon.md"
+    if not path.exists():
+        die(f"{path.relative_to(ROOT)} missing")
+    return path.read_text(encoding="utf-8").replace("{{VERSION}}", version)
+
+
+def write_colophon_json(outdir, name, version):
+    outdir.mkdir(parents=True, exist_ok=True)
+    doc = pandoc_json(colophon_text(version))
+    doc["meta"] = {}
+    path = outdir / f"{name}.json"
+    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    return str(path)
+
+
+def write_colophon_markdown(version):
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / "colophon.md"
+    path.write_text(colophon_text(version), encoding="utf-8")
+    return str(path)
+
+
+def xml_escape(text):
+    return (text.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace('"', "&quot;"))
+
+
+def normalize_epub(path, epoch, version):
+    """Inject the version meta and rewrite the zip deterministically."""
+    path = Path(path)
+    with zipfile.ZipFile(path) as z:
+        entries = {info.filename: z.read(info.filename)
+                   for info in z.infolist() if not info.is_dir()}
+    if "mimetype" not in entries:
+        die(f"{path.name}: missing mimetype entry")
+    opf_name = "EPUB/content.opf"
+    if opf_name not in entries:
+        opfs = [n for n in entries if n.endswith(".opf")]
+        if len(opfs) != 1:
+            die(f"{path.name}: cannot find OPF")
+        opf_name = opfs[0]
+    opf = entries[opf_name].decode("utf-8")
+    if 'property="schema:version"' not in opf:
+        needle = "  </metadata>"
+        if needle not in opf:
+            die(f"{path.name}: malformed OPF metadata")
+        meta_line = (f'    <meta property="schema:version">'
+                     f'{xml_escape(version)}</meta>\n')
+        opf = opf.replace(needle, meta_line + needle, 1)
+        entries[opf_name] = opf.encode("utf-8")
+    ts_epoch = max(int(epoch), 315532800)  # ZIP timestamps start in 1980
+    dt = datetime.fromtimestamp(ts_epoch, timezone.utc)
+    date_time = (dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second)
+    order = ["mimetype"] + sorted(n for n in entries if n != "mimetype")
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with zipfile.ZipFile(tmp, "w") as z:
+            for name in order:
+                data = entries[name]
+                stored = name == "mimetype"
+                zi = zipfile.ZipInfo(name, date_time=date_time)
+                zi.compress_type = (zipfile.ZIP_STORED if stored
+                                    else zipfile.ZIP_DEFLATED)
+                zi.create_system = 3
+                zi.external_attr = 0o100644 << 16
+                zi.internal_attr = 0
+                zi.comment = b""
+                if stored:
+                    z.writestr(zi, data)
+                else:
+                    z.writestr(zi, data,
+                               compress_type=zipfile.ZIP_DEFLATED,
+                               compresslevel=9)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def build_bilingual(chapters, sources, out, layout, order, rev=None,
+                    identity=None):
+    version, epoch, date = identity
     css = META / f"bilingual-{layout}.css"
     review = META / "review.css"
     meta = META / "meta-bilingual.yaml"
@@ -1738,8 +1888,10 @@ def build_bilingual(chapters, sources, out, layout, order, rev=None):
         if not path.exists():
             die(f"{path.relative_to(ROOT)} missing")
     files = write_bilingual_chapters(chapters, sources, order, rev)
+    files.append(write_colophon_json(OUT / "bilingual", "colophon", version))
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = [PANDOC, "-f", "json", "--metadata-file", str(meta),
+           "--metadata", f"date={date}",
            "--toc", "--toc-depth=1", "--css", str(css),
            "--css", str(review),
            f"--resource-path={HU}", "-o", str(out)]
@@ -1748,13 +1900,15 @@ def build_bilingual(chapters, sources, out, layout, order, rev=None):
         cmd += ["--epub-cover-image", str(cover)]
     cmd += files
     print("\nrunning:", " ".join(cmd), flush=True)
-    if subprocess.run(cmd).returncode:
+    if subprocess.run(cmd, env=build_env(epoch)).returncode:
         die("pandoc bilingual build failed")
+    normalize_epub(out, epoch, version)
     print(f"wrote {out} ({out.stat().st_size // 1024} KiB)")
     run_epubcheck(out)
 
 
 def cmd_build(args):
+    version, epoch, date = resolve_build_identity(args.tag)
     segdata = load_segments()
     chapters = sorted(segdata["chapters"])
     fill_dir = None
@@ -1815,6 +1969,7 @@ def cmd_build(args):
               f"from src/hu, {len(from_drafts)} from {fill_dir}")
         if from_drafts:
             print("  drafts: " + ", ".join(from_drafts))
+    print(f"build version: {version} (date {date})")
     base_css = META / "epub.css"
     review_css = META / "review.css"
     for path in (base_css, review_css):
@@ -1822,13 +1977,17 @@ def cmd_build(args):
             die(f"{path.relative_to(ROOT)} missing")
     if args.no_mark:
         files = [str(sources[n]) for n in chapters]
+        files.append(write_colophon_markdown(version))
         cmd = [PANDOC, "-f", "gfm", "--metadata-file", str(meta),
+               "--metadata", f"date={date}",
                "--toc", "--toc-depth=1",
                "--css", str(base_css), "--css", str(review_css),
                f"--resource-path={HU}", "-o", str(out)]
     else:
         files = write_marked_chapters(chapters, sources, rev)
+        files.append(write_colophon_json(OUT / "marked", "colophon", version))
         cmd = [PANDOC, "-f", "json", "--metadata-file", str(meta),
+               "--metadata", f"date={date}",
                "--toc", "--toc-depth=1",
                "--css", str(base_css), "--css", str(review_css),
                f"--resource-path={HU}", "-o", str(out)]
@@ -1837,15 +1996,17 @@ def cmd_build(args):
         cmd += ["--epub-cover-image", str(cover)]
     cmd += files
     print("running:", " ".join(cmd), flush=True)
-    p = subprocess.run(cmd)
+    p = subprocess.run(cmd, env=build_env(epoch))
     if p.returncode:
         die("pandoc build failed")
+    normalize_epub(out, epoch, version)
     print(f"wrote {out} ({out.stat().st_size // 1024} KiB)")
     run_epubcheck(out)
     if args.no_bilingual:
         return
     build_bilingual(chapters, sources, bout, args.layout, args.order,
-                    None if args.no_mark else rev)
+                    None if args.no_mark else rev,
+                    identity=(version, epoch, date))
 
 
 # ---------------------------------------------------------------- refs
@@ -2975,6 +3136,11 @@ def main():
                    help="build only the Hungarian EPUB")
     p.add_argument("--no-mark", action="store_true",
                    help="do not mark unreviewed or flagged segments")
+    p.add_argument("--tag", default=os.environ.get("BOOK_TAG") or None,
+                   metavar="TAG",
+                   help="version/tag for metadata and colophon (default: "
+                        "git describe, or BOOK_TAG); the release workflow "
+                        "passes the pushed tag")
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("lint", help="check drafts for structural slips")

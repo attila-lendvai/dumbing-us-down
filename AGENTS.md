@@ -56,7 +56,8 @@ make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # Hungarian + bilingual EPUBs; -draft until all reviewed
 make cover                        # rebuild meta/cover-hu.jpg from the textless artwork
-make tag                          # force-set today's date tag (Europe/Budapest)
+make tag                          # force-set local unsigned date tag (Europe/Budapest)
+make release [TAG=...]            # sign the date tag with PGP and push it
 make status                       # progress table
 make refs                         # list imported published translations
 make refs-check                   # verify import hashes and provenance
@@ -198,14 +199,23 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 - `.github/workflows/ci.yml` (push to `main`, pull requests) installs the
   pinned toolchain, runs `extract --force` followed by
   `git diff --exit-code -- src/en`, runs `make check`, builds both editions
-  (`make epub`, filling from the committed drafts when needed), and uploads
-  them as a workflow artifact. The artifact may be `-draft` or `-preview`.
-- `.github/workflows/release.yml` (push of a `YYYY-MM-DD` tag) repeats the
-  setup and `make epub`, then creates the date release as a draft if it does
-  not exist, removes assets left over from an earlier build with another
-  suffix, uploads the current EPUBs and their `.sha256`, refreshes the notes,
-  and publishes. Reusing or force-pushing the same date tag replaces that
-  release; the latest successful run wins.
+  twice and verifies that their `.epub` sha256 sums match (`make epub`, filling
+  from the committed drafts when needed), and uploads them as a workflow
+  artifact. The artifact may be `-draft` or `-preview`.
+- `.github/workflows/release.yml` (push of a signed `YYYY-MM-DD` tag) verifies
+  the tag against the public key at <https://lendvai.name/attila.lendvai.aexpk>
+  (checking the key fingerprint and running `git verify-tag`), repeats the
+  setup and `make epub` with `BOOK_TAG` set to the tag, then creates the date
+  release as a draft if it does not exist, removes assets left over from an
+  earlier build with another suffix, uploads the current EPUBs and their
+  `.sha256`, refreshes the notes, and publishes. Reusing or force-pushing the
+  same date tag replaces that release; the latest successful run wins.
+- `make tag` runs on the agent machine (no PGP key): it force-sets a local
+  unsigned date tag and must not be pushed. `make release` runs on the signing
+  machine: it fast-forwards `origin/main`, creates and verifies a signed date
+  tag (`git tag -f -s`, optionally `SIGNING_KEY=`), and force-pushes the tag to
+  trigger the release workflow. It accepts `TAG=`, `REMOTE=` (default
+  `origin`) and `SIGNING_KEY=`.
 - `.github/actions/setup` pins pandoc 3.7.0.2 and epubcheck 5.4.0. Epubcheck
   is invoked through `java -jar`, which avoids broken distro wrappers.
 - All drafts are committed, so CI can fill chapters missing from `src/hu/`.
@@ -261,6 +271,20 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   output is `out/dumbing-us-down-gatto-hu.epub` when every segment is
   `reviewed`, otherwise `…-draft.epub`, or `…-preview.epub` when any chapter
   came from drafts; an explicit `--out` bypasses that.
+- **Reproducible builds, metadata and colophon**: `meta/meta.yaml` and
+  `meta/meta-bilingual.yaml` carry fixed `dc:identifier` UUIDs (one per
+  edition, never regenerated). `book build` resolves a version/tag from
+  `--tag`/`BOOK_TAG` or `git describe --tags --always --dirty`, derives a
+  deterministic epoch from the tag/commit, passes `SOURCE_DATE_EPOCH` with
+  `TZ=UTC`/`LC_ALL=C` to pandoc, sets the edition `date`, and injects
+  `<meta property="schema:version">` into the OPF while rewriting the EPUB zip
+  deterministically (fixed timestamps/attributes, sorted entries, `mimetype`
+  first and stored) in `normalize_epub()`. The Hungarian colophon template
+  `meta/colophon.md` is rendered with the version and appended as a generated
+  chapter after the last chapter in both editions (once, unpaired, in the
+  bilingual build); it has no segments and is not part of `book check`,
+  review state, unreviewed counts or the `-draft`/`-preview` suffix. CI and
+  the release workflow build twice and compare `.epub` checksums.
 - **epubcheck is a hard gate**: `book build` exits non-zero if it reports
   errors (warnings are allowed).
 - **Bilingual edition**: every build also writes

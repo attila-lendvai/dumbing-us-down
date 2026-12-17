@@ -7,6 +7,8 @@ VERSION ?= p2
 FILL ?= $(MODEL)
 LAYOUT ?= stack
 TAG ?= $(shell TZ=Europe/Budapest date +%F)
+REMOTE ?= origin
+SIGNING_KEY ?=
 A ?=
 B ?=
 C ?=
@@ -16,7 +18,7 @@ MERGE ?=
 FORCE ?=
 ALLOW_REF ?=
 
-.PHONY: extract check status draft compare adopt review scan epub cover tag refs refs-check context context-check lint help
+.PHONY: extract check status draft compare adopt review scan epub cover tag release refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
@@ -30,10 +32,14 @@ help:
 	@echo "make epub                 build Hungarian + bilingual EPUBs"
 	@echo "                          -draft if unreviewed, -preview if filled"
 	@echo "                          FILL= disables filling; LAYOUT=columns"
-	@echo "                          for side-by-side blocks"
+	@echo "                          for side-by-side blocks; BOOK_TAG=..."
+	@echo "                          overrides the version metadata"
 	@echo "make cover                rebuild meta/cover-hu.jpg from the textless"
 	@echo "                          artwork (fetches EB Garamond on first use)"
-	@echo "make tag                  force-set today's date tag ($(TAG))"
+	@echo "make tag                  force-set local unsigned date tag ($(TAG))"
+	@echo "                          (agent machine; do not push it)"
+	@echo "make release [TAG=...]    sign the date tag with PGP, push it, and"
+	@echo "                          trigger the GitHub release workflow"
 	@echo "make status               progress table"
 	@echo "make refs                 list imported translations (refs/)"
 	@echo "make refs-check           verify import provenance and hashes"
@@ -78,7 +84,11 @@ cover:
 
 tag:
 	git tag -f -a "$(TAG)" -m "$(TAG)"
-	@echo "tag $(TAG) set; push with: git push --force origin $(TAG)"
+	@echo "local unsigned tag $(TAG) set; do not push it:" \
+		"run 'make release' on the signing machine"
+
+release:
+	TAG=$(TAG) REMOTE=$(REMOTE) SIGNING_KEY=$(SIGNING_KEY) ./tools/release.sh
 
 refs:
 	./tools/book refs
