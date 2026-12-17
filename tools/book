@@ -1266,13 +1266,6 @@ def cmd_compare(args):
             print(f"{dim}{green}EN{reset}")
             for line in wrap_text(en, width):
                 print(f"  {green}{line}{reset}")
-            for j, slot in enumerate(slots):
-                print()
-                color_code = palette[j % len(palette)]
-                print(f"{color_code}{j + 1} {slot['label']}{reset}")
-                if slot["present"]:
-                    for line in wrap_text(cells[j], width):
-                        print("  " + line)
             print()
             print(f"{bold}HU{reset}")
             if hu_raw is None:
@@ -1282,6 +1275,13 @@ def cmd_compare(args):
                 hu = r_block(hu_blocks[i]) if i < len(hu_blocks) else "(nincs)"
                 for line in wrap_text(hu, width):
                     print("  " + line)
+            for j, slot in enumerate(slots):
+                print()
+                color_code = palette[j % len(palette)]
+                print(f"{color_code}{j + 1} {slot['label']}{reset}")
+                if slot["present"]:
+                    for line in wrap_text(cells[j], width):
+                        print("  " + line)
             if args.static:
                 i += 1
                 continue
