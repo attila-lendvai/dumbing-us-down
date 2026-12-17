@@ -22,7 +22,7 @@ help:
 	@echo "make extract              extract english.epub -> src/en + segments"
 	@echo "make reindex              rebuild state/segments.json from src/en"
 	@echo "make draft MODEL=...      translate missing chapters into drafts/"
-	@echo "make compare [A=... B=...] side-by-side; no models = all drafts"
+	@echo "make compare [A=... B=...] text flow; no models = all drafts"
 	@echo "                          MERGE=1 to pick blocks into src/hu"
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"

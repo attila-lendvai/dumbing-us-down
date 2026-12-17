@@ -6,7 +6,7 @@ Subcommands:
   check     strict 1:1 block alignment of a translation against the source
   status    per-chapter progress
   review    interactive segment review (or --status/--done/--flag/--reset)
-  compare   terminal side-by-side of drafts, segment by segment
+  compare   terminal text-flow comparison of drafts, segment by segment
   adopt     copy a draft into src/hu (refuses chapters with reviewed segments)
   build     check + pandoc + epubcheck (Hungarian and bilingual EPUBs)
 """
@@ -1039,28 +1039,6 @@ def cmd_review(args):
 MAX_COLUMNS = 4
 
 
-def column_width(n, width):
-    if not n:
-        return width
-    return max(12, (width - 3 * (n - 1)) // n)
-
-
-def columns(cells, width):
-    """Render one row of aligned columns, separated by a vertical bar."""
-    k = len(cells)
-    w = column_width(k, width)
-    wrapped = [wrap_text(c, w) for c in cells]
-    rows = max((len(x) for x in wrapped), default=0)
-    out = []
-    for i in range(rows):
-        parts = []
-        for j, cell in enumerate(wrapped):
-            line = cell[i] if i < len(cell) else ""
-            parts.append(f"{line:<{w}}" if j < k - 1 else line)
-        out.append(" │ ".join(parts).rstrip())
-    return "\n".join(out)
-
-
 def raw_blocks(path):
     text = Path(path).read_text(encoding="utf-8")
     return [b.strip("\n") for b in re.split(r"\n\s*\n", text.strip())
@@ -1288,16 +1266,14 @@ def cmd_compare(args):
             print(f"{dim}{green}EN{reset}")
             for line in wrap_text(en, width):
                 print(f"  {green}{line}{reset}")
-            w = column_width(len(slots), width)
-            header_cells = []
             for j, slot in enumerate(slots):
-                text = f"{j + 1} {slot['label']}"
-                text = text[:w]
-                cell = f"{text:<{w}}"
+                print()
                 color_code = palette[j % len(palette)]
-                header_cells.append(f"{color_code}{cell}{reset}")
-            print(" │ ".join(header_cells).rstrip())
-            print(columns(cells, width))
+                print(f"{color_code}{j + 1} {slot['label']}{reset}")
+                if slot["present"]:
+                    for line in wrap_text(cells[j], width):
+                        print("  " + line)
+            print()
             print(f"{bold}HU{reset}")
             if hu_raw is None:
                 print("  (még nincs elfogadva; az első számválasztás "

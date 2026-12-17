@@ -92,7 +92,7 @@ opencode run -m opencode-go/gpt-6-luna "Reply with exactly: OK"
 ```bash
 make status                          # progress table
 make draft CH=06-ch01                # translate one chapter (default model)
-make compare CH=06-ch01              # all available drafts side by side
+make compare CH=06-ch01              # all available drafts in text flow
 make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=06-ch01
 make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
 make review                          # interactive paragraph review
