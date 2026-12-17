@@ -35,7 +35,7 @@ Lendvai Attila vagyok, és több dolog inspirált meg erre a fordításra:
 
  - felszólalni a védtelen és kiszolgáltatott embertársaim védelmében,
    aminek én is nagyon örültem volna, amikor még én is védtelen és
-   kiszolgáltatott fiatal emberként vergődtem ebben az embertelen
+   kiszolgáltatott gyerekkent vergődtem ebben az embertelen
    rendszerben,
 
  - Gatto személye előtti tiszteletemből,
