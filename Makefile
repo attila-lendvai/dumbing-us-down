@@ -1,4 +1,4 @@
-SHELL := /bin/bash
+SHELL := bash
 # Only the OpenCode Go subscription provider is usable here right now:
 # the OpenAI account has no credits and the OpenCode Console key is expired.
 # `opencode run -m <id> "Reply OK"` is a quick way to check a provider.

@@ -35,7 +35,7 @@ runs:
         curl -fsSL -o "$zip" \
           "https://github.com/w3c/epubcheck/releases/download/v${EPUBCHECK_VERSION}/epubcheck-${EPUBCHECK_VERSION}.zip"
         sudo unzip -q -o "$zip" -d /opt
-        printf '#!/bin/sh\nexec java -jar /opt/epubcheck-%s/epubcheck.jar "$@"\n' \
+        printf '#!/usr/bin/env sh\nexec java -jar /opt/epubcheck-%s/epubcheck.jar "$@"\n' \
           "$EPUBCHECK_VERSION" | sudo tee /usr/local/bin/epubcheck >/dev/null
         sudo chmod +x /usr/local/bin/epubcheck
         epubcheck --version >/dev/null 2>&1 || true
