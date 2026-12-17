@@ -50,7 +50,7 @@ make extract                      # english.epub -> src/en/NN-id.md + state/segm
 make reindex                      # rebuild state/segments.json from src/en (no extraction)
 make draft MODEL=opencode-go/gpt-6-luna   # translate all missing chapters into drafts/<model>--p1/
 make draft MODEL=... CH=06-ch01   # one chapter (CH also accepts ch01 or 6)
-make compare A=... B=... CH=06-ch01   # terminal, segment by segment
+make compare [A=... B=...] CH=06-ch01  # terminal; no models = all drafts
 make adopt MODEL=opencode-go/gpt-6-luna   # drafts -> src/hu (refuses reviewed chapters)
 make review [CH=...]              # interactive review loop
 make scan                         # LLM consistency report -> state/scan.md
@@ -85,10 +85,12 @@ Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
 - `book review --status | --done ID | --flag ID --note "note" | --reset ID`
-- `book compare A B --static` — print everything, no paging
-- `book compare A B --merge` — pick blocks from A/B into `src/hu`: `a`/`b`
-  place the block, `e` edits just that block, `d` marks it reviewed and
+- `book compare [A B …] --static` — print everything, no paging
+- `book compare [A B …] --merge` — pick blocks into `src/hu` by column
+  number (`1`–`4`); `e` edits just that block, `d` marks it reviewed and
   advances; the first write asks for confirmation (`--merge` skips it).
+  With no variants, every available draft is shown (up to 4 per chapter,
+  deduplicated per model, stable order with empty columns for holes).
   `--force` overwrites reviewed segments; `--allow-ref` permits picking from
   an imported translation (refused by default).
 - `book adopt MODEL --version p2` — adopt a newer prompt version
@@ -161,7 +163,8 @@ legitimately as the book grows and never invalidate a chapter).
 2. `make draft MODEL=<id>`; drafts land in `drafts/<model with / → __>--p1/`.
    The model does a draft pass and a self-revision pass, then `book check`
    runs; on structural mismatch `tools/draft.sh` does one repair session.
-3. `make compare A=<id> B=<id> CH=<chapter>`; `n`/`p` to move, `q` to quit.
+3. `make compare [A=<id> B=<id>] CH=<chapter>`; with no models it shows
+   every available draft; `n`/`p` to move, `q` to quit.
 4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
    are protected.
 5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f = flag

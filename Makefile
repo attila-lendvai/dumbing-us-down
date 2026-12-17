@@ -7,8 +7,10 @@ VERSION ?= p2
 FILL ?= $(MODEL)
 LAYOUT ?= stack
 TAG ?= $(shell TZ=Europe/Budapest date +%F)
-A ?= opencode-go/gpt-6-luna
-B ?= opencode-go/gemini-4-argon-contributor
+A ?=
+B ?=
+C ?=
+D ?=
 CH ?=
 MERGE ?=
 FORCE ?=
@@ -20,7 +22,8 @@ help:
 	@echo "make extract              extract english.epub -> src/en + segments"
 	@echo "make reindex              rebuild state/segments.json from src/en"
 	@echo "make draft MODEL=...      translate missing chapters into drafts/"
-	@echo "make compare A=... B=...  side-by-side; MERGE=1 to pick blocks into src/hu"
+	@echo "make compare [A=... B=...] side-by-side; no models = all drafts"
+	@echo "                          MERGE=1 to pick blocks into src/hu"
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"
 	@echo "make scan                 consistency report -> state/scan.md"
@@ -54,7 +57,7 @@ draft:
 	MODEL=$(MODEL) PROMPT_VERSION=$(VERSION) ./tools/draft.sh $(CH)
 
 compare:
-	./tools/book compare $(A) $(B) $(CH) --version $(VERSION) \
+	./tools/book compare $(A) $(B) $(C) $(D) $(CH) --version $(VERSION) \
 		$(if $(MERGE),--merge) $(if $(FORCE),--force) $(if $(ALLOW_REF),--allow-ref)
 
 adopt:
