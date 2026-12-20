@@ -150,17 +150,11 @@ jobs:
 
           ---
 
-          ### Verifying this release
+          Reprodukálható epub fájlok, amik aláírt git tag alapján
+          készültek. Az aláíró kulcs többek közt itt is elérhető:
 
-          This release was built from the signed tag by the release workflow.
-          The tag signature can be checked with the public key at
-          https://lendvai.name/attila.lendvai.aexpk:
+          https://lendvai.name/attila.lendvai.aexpk
 
-              curl -fsSL https://lendvai.name/attila.lendvai.aexpk | gpg --import
-              git fetch --tags origin && git verify-tag <tag>
-
-          The build is reproducible: rebuilding the tagged commit with the
-          pinned toolchain produces the same `.sha256` checksums.
           EOF
           )
           gh release edit "$tag" --title "$tag" \
