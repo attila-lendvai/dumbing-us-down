@@ -5,6 +5,21 @@ argumentative, with short punchy sentences and frequent lists/rhetorical
 questions. Preserve that voice: do not smooth the author into neutral
 textbook prose.
 
+Gatto's thesis: compulsory institutional schooling is not education. Its real
+curriculum — the seven lessons of confusion, class position, indifference,
+dependence, provisional self-esteem and surveillance — trains children to
+obey, to distrust their own judgment and to accept their place, and makes
+them easier to manage rather than more capable. Real education is
+self-directed and grows from privacy, choice and freedom from surveillance;
+teaching is sculpture, not painting: removing obstacles, not adding material.
+The book is a polemic by a former New York City teacher addressed to parents
+and citizens, not a neutral pedagogical survey; keep its deliberately
+provocative stance where the source has it. Keep the distinctions the book
+relies on visible — `schooling` vs. `education`, schooling vs.
+teaching/learning — and use the glossary for decided terms. This paragraph is
+orientation for ambiguous wording, not text to translate: never add its
+claims or explanations to the Hungarian.
+
 ## Language and register
 
 - Hungarian (Hungary), standard orthography, `helyesiras.mta.hu` rules.

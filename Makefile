@@ -3,7 +3,7 @@ SHELL := bash
 # the OpenAI account has no credits and the OpenCode Console key is expired.
 # `opencode run -m <id> "Reply OK"` is a quick way to check a provider.
 MODEL ?= opencode-go/gpt-6-luna
-VERSION ?= p2
+VERSION ?= p3
 FILL ?= $(MODEL)
 LAYOUT ?= stack
 TAG ?= $(shell TZ=Europe/Budapest date +%F)

@@ -95,7 +95,7 @@ Useful flags:
   for holes).
   `--force` overwrites reviewed segments; `--allow-ref` permits picking from
   an imported translation (refused by default).
-- `book adopt MODEL --version p2` — adopt a newer prompt version
+- `book adopt MODEL --version p3` — adopt a newer prompt version
 
 `opencode models` lists valid ids. Defaults live in the `Makefile`.
 
@@ -155,7 +155,7 @@ legitimately as the book grows and never invalidate a chapter).
 - Editing a static input while a version is in use marks its chapters stale:
   either re-draft them or bump the version. `p1` predates the mechanism and
   is reported as pre-freeze.
-- `p2` is the frozen context for the current run; the Makefile and
+- `p3` is the frozen context for the current run; the Makefile and
   `tools/draft.sh` default to it.
 
 ## Translation workflow (one model)
@@ -191,7 +191,7 @@ a release.
 
 Drafts are keyed by model **and prompt version**. If you change
 `meta/translate-prompt.md` or `meta/style.md` in a way that changes output,
-bump `VERSION` (`make draft VERSION=p2 MODEL=...`) so old and new drafts do
+bump `VERSION` (`make draft VERSION=p3 MODEL=...`) so old and new drafts do
 not mix. `FORCE=1 make draft …` re-drafts existing files.
 
 ## CI and releases

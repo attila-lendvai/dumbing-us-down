@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 MODEL="${MODEL:?usage: MODEL=provider/model tools/draft.sh [chapter ...]}"
-VERSION="${PROMPT_VERSION:-p2}"
+VERSION="${PROMPT_VERSION:-p3}"
 OUT="drafts/${MODEL//\//__}--${VERSION}"
 
 if [ "$#" -gt 0 ]; then
