@@ -1,5 +1,5 @@
 {
- "cursor": "06:035",
+ "cursor": "05:009",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -400,6 +400,130 @@
   "06:035": {
    "status": "reviewed",
    "ts": "2026-12-17T20:45:35"
+  },
+  "06:036": {
+   "status": "flagged",
+   "note": "review",
+   "ts": "2026-12-20T13:49:13"
+  },
+  "06:037": {
+   "status": "reviewed",
+   "ts": "2026-12-20T13:49:23"
+  },
+  "06:038": {
+   "status": "reviewed",
+   "ts": "2026-12-20T14:08:26"
+  },
+  "06:039": {
+   "status": "reviewed",
+   "ts": "2026-12-20T14:18:27"
+  },
+  "06:040": {
+   "status": "reviewed",
+   "ts": "2026-12-20T14:23:40"
+  },
+  "06:041": {
+   "status": "reviewed",
+   "ts": "2026-12-20T14:37:44"
+  },
+  "02:002": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:43:11"
+  },
+  "02:003": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:43:16"
+  },
+  "02:004": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:43:20"
+  },
+  "02:005": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-20T17:43:40"
+  },
+  "02:006": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:01"
+  },
+  "02:007": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:08"
+  },
+  "02:008": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:12"
+  },
+  "02:009": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:22"
+  },
+  "02:010": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:28"
+  },
+  "02:011": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:36"
+  },
+  "02:012": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:47"
+  },
+  "02:013": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:56"
+  },
+  "02:014": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:44:59"
+  },
+  "02:015": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-20T17:45:13"
+  },
+  "02:016": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-20T17:45:35"
+  },
+  "03:001": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:46:08"
+  },
+  "03:002": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:47:15"
+  },
+  "03:003": {
+   "status": "reviewed",
+   "ts": "2026-12-20T17:47:59"
+  },
+  "03:004": {
+   "picked": "opencode-go/gpt-5.6-luna p1",
+   "status": "reviewed",
+   "ts": "2026-12-20T17:48:20"
+  },
+  "05:006": {
+   "status": "reviewed",
+   "ts": "2026-12-20T18:39:24"
+  },
+  "05:007": {
+   "picked": "opencode-go/gemini-4-argon-contributor p1",
+   "status": "reviewed",
+   "ts": "2026-12-20T20:06:21"
+  },
+  "05:008": {
+   "status": "reviewed",
+   "ts": "2026-12-20T20:16:03"
+  },
+  "05:009": {
+   "status": "reviewed",
+   "ts": "2026-12-20T20:27:02"
   }
  },
  "chapters": {
@@ -420,6 +544,22 @@
    "version": "p2",
    "adopted": "2026-12-02T19:44:27",
    "merged_with": "drafts/opencode-go__gpt-6-luna--p2"
+  },
+  "02-copyright": {
+   "model": "opencode-go/gpt-6-luna",
+   "version": "p2",
+   "adopted": "2026-12-20T17:42:45",
+   "merged_with": [
+    "opencode/gpt-6.1-sol p2"
+   ]
+  },
+  "03-dedication": {
+   "model": "opencode-go/gpt-6-luna",
+   "version": "p2",
+   "adopted": "2026-12-20T17:46:04",
+   "merged_with": [
+    "opencode-go/gpt-5.6-luna p1"
+   ]
   }
  }
 }
