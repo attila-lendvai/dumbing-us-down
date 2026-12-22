@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "model": "opencode-go/gpt-6-luna",
+  "version": "p3",
+  "created": "2026-12-20T23:53:42",
+  "inputs": {
+    "meta/translate-prompt.md": {
+      "present": true,
+      "sha256": "694d614593bdf654b32d16de89c641acabfb4a37cebcd9177673f5f72e8d80ad",
+      "bytes": 5071
+    },
+    "meta/style.md": {
+      "present": true,
+      "sha256": "92fd30cd8ed2c69cff3599ffc5f7a6494c8beb1ffe6b06cfc3c84e3f5313fd52",
+      "bytes": 9588
+    },
+    "meta/glossary.md": {
+      "present": true,
+      "sha256": "da7ceebf478ee489eb65a06d16838770699d3b8c6aee86e18a220e8dd554a44e",
+      "bytes": 14719
+    },
+    "meta/examples.md": {
+      "present": true,
+      "sha256": "f74086497879a972b28940f8446ef8cbe87780f0b3c3c8eca1a69d9dbc116288",
+      "bytes": 3933
+    },
+    "tools/make-prompt.py": {
+      "present": true,
+      "sha256": "1d84f8d03527d5902b43bb7bef7cddb08470c88cee3a34bdcf1ec77267ed15d6",
+      "bytes": 1502
+    }
+  },
+  "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+  "environment": {
+    "AGENTS.md": {
+      "present": true,
+      "sha256": "4187c08402c2759ec3c8a64cccd07642b3a7e208f16604aa120606c0d8b8e1cd",
+      "bytes": 22672
+    }
+  },
+  "chapters": {
+    "01-fm01": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": null,
+      "at": "2026-12-20T23:53:42"
+    },
+    "02-copyright": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "1bebd11d24c2aee62ab91bee803f1f264c63c76f01e090cd16b8e1789877fc18",
+      "at": "2026-12-20T23:54:39"
+    },
+    "03-dedication": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "b9fc60ba644e2efca75626ad3b00c7c58d31b37cd19675d5038d0c4735277545",
+      "at": "2026-12-20T23:55:00"
+    },
+    "04-foreword": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "0dd470a2dc5ea3cd683b315af673458422302ab84e2e30d088a1c13a16b190a3",
+      "at": "2026-12-20T23:55:14"
+    },
+    "05-preface": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "be7fda58a0e342739a69f775fbccfe640928ed863aad5b7e04183932a1beeecd",
+      "at": "2026-12-20T23:56:29"
+    },
+    "06-ch01": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "3b24030b7c571eea80850e10f1067fb775b877a4d54166148832041b46bcffd8",
+      "at": "2026-12-20T23:57:39"
+    },
+    "07-ch02": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "e0efb826dacc932ac1b6899c6d0db75968d8a92b1d2b7fd28e1ccd4f3c8b393b",
+      "at": "2026-12-21T00:00:16"
+    },
+    "08-ch03": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "449a2b880c50b17303663997bc4ceb134aad312c6f643d2ddcee9d6b5306e224",
+      "at": "2026-12-21T00:01:36"
+    },
+    "09-ch04": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "9a24443eb6931d2516d43dd405a76b03d7408893bfed7725d20e535bbf1b896a",
+      "at": "2026-12-21T00:03:08"
+    },
+    "10-ch05": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "0ad7436be56fdde5929ee3e47a6e57bcfa1abc7a96d017a305efe3adc39f8bdb",
+      "at": "2026-12-21T00:05:44"
+    },
+    "11-extra_bonus_chapter": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "80ce8709463e8b4b828fad811ac08601ebe9b7c2ae7bcd5d9ab09825d439cbe4",
+      "at": "2026-12-21T00:08:41"
+    },
+    "12-afterword": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "843c129655f136ea327b1ca37f21871c86c309fde390f5cce96581d8bbd24724",
+      "at": "2026-12-21T00:10:15"
+    },
+    "13-postscript01": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "f1507e9a1d7c34ef49649dc3357eec150cd7529eee3ffd97c9c6349fc34b3d92",
+      "at": "2026-12-21T00:11:16"
+    },
+    "14-postscript02": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "f4bd8c5899b48c2c26839f272fb3ed96c68e2c63a5b2cc057826417f021890d3",
+      "at": "2026-12-21T00:11:57"
+    },
+    "15-bm01": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "25ae5beb236a00c5f3a62762e80016e0a20dbf4ec52699fce812e555188e798d",
+      "at": "2026-12-21T00:12:30"
+    },
+    "16-bm02": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "00a9be9585ea9683c9be49aa24e687404256e2b973d7559873231b732ffe1a73",
+      "at": "2026-12-21T00:13:03"
+    },
+    "17-bm03": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": "67fd814e4b4b26715bd3ed368f910f4d7a1bee179bf806eef3eb84f37894cbc2",
+      "at": "2026-12-21T00:13:33"
+    }
+  }
+}

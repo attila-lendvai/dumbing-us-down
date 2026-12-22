@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "model": "opencode-go/gemini-4-argon-contributor",
+  "version": "p3",
+  "created": "2026-12-20T23:53:42",
+  "inputs": {
+    "meta/translate-prompt.md": {
+      "present": true,
+      "sha256": "694d614593bdf654b32d16de89c641acabfb4a37cebcd9177673f5f72e8d80ad",
+      "bytes": 5071
+    },
+    "meta/style.md": {
+      "present": true,
+      "sha256": "92fd30cd8ed2c69cff3599ffc5f7a6494c8beb1ffe6b06cfc3c84e3f5313fd52",
+      "bytes": 9588
+    },
+    "meta/glossary.md": {
+      "present": true,
+      "sha256": "da7ceebf478ee489eb65a06d16838770699d3b8c6aee86e18a220e8dd554a44e",
+      "bytes": 14719
+    },
+    "meta/examples.md": {
+      "present": true,
+      "sha256": "f74086497879a972b28940f8446ef8cbe87780f0b3c3c8eca1a69d9dbc116288",
+      "bytes": 3933
+    },
+    "tools/make-prompt.py": {
+      "present": true,
+      "sha256": "1d84f8d03527d5902b43bb7bef7cddb08470c88cee3a34bdcf1ec77267ed15d6",
+      "bytes": 1502
+    }
+  },
+  "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+  "environment": {
+    "AGENTS.md": {
+      "present": true,
+      "sha256": "4187c08402c2759ec3c8a64cccd07642b3a7e208f16604aa120606c0d8b8e1cd",
+      "bytes": 22672
+    }
+  },
+  "chapters": {
+    "01-fm01": {
+      "digest": "b22d133f09a29a6c4fd884b2741c39cdb3b260263eb06e91d9a3de6d4d712d2a",
+      "summaries": "9a431f075dffb04acb52a50199d40c7061bdf115f305be63a7b1704c6ac641f3",
+      "previous": null,
+      "at": "2026-12-20T23:53:42"
+    }
+  }
+}

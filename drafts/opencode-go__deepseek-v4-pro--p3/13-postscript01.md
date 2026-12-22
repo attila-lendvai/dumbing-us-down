@@ -1,0 +1,17 @@
+# 2005-ös utóirat
+
+A kiadótól
+
+A *Mid-Hudson Highland Post* 2004. április 7-én cikket közölt arról a fellépésről, amelyet John Gatto tartott a Highland High Schoolban. A „Elhallgattatták” (*Rendered Speechless*) főcímet viselő beszámoló alcíme így hangzott: „Az oktatási reform szószólója vitát kavar Highlandban” (*Advocate for education reform brings controversy to Highland*).
+
+A cikk az azévi március 25-i estéjének eseményeiről számol be, amikor a tankerületi felügyelő törölte John Gatto előadásának második felét, „a Highland Teachers Association panaszait követően, amelyek szerint az előadás túlságosan vitatott volt”. Látszólag a törlés egy olyan videobemutatóra adott válasz volt, amely némi erőszakot ábrázolt. A nyugalmazott diáktanácsadó, Paul Jankiewicz azonban másképp látta a dolgot, rámutatva, hogy a több tucat diák közül, akikkel utána beszélt, senkit sem ösztönzött erőszakra. Véleménye szerint a Gattóval szemben állók közül kevesen látták a videobemutatót. Sokkal inkább „a tanárok szakszervezetét követték, akiket az előadás egész hangvétele háborított fel”. Majd így folytatta: „Mr. Gatto alapvetően azt mondta nekik, hogy nem szolgálják jól a gyerekeket, és hogy a diákoknak meg kell mondani az igazat, valós életből vett tanulási tapasztalatokat kell kapniuk, és maguknak kell felelősséget vállalniuk a saját oktatásukért. \[Gatto\] megkérdőjelezte a standardizált tesztek érvényességét és relevanciáját, az iskola börtönhangulatát, valamint a diákoknak nyújtott releváns tapasztalat hiányát.” Hozzátette, hogy Gattónak a szülők számára is volt egy fontos üzenete: „Hogy maguknak kell kézbe venniük a gyerekeik oktatását.”
+
+Chris Hart, a Highland High School végzős diákja, méltatta az iskolaszéket, amiért Gattót beszélni hívta, és azt kívánta, bárcsak több diák hallotta volna az üzenetét. Katie Hanley végzős az „új nézőpont” miatt kedvelte az előadást, hozzátéve, hogy „azért volt fontos, mert új eszmecserét indított el, és arra késztette a diákokat, hogy önállóan gondolkodjanak”. Qing Guo, a középiskola harmadéves diákja, „inspirálónak” találta Gattót. Aliza Driller-Colangelo highlandi tanárt is inspirálta Gatto, és méltatta a „kockázatvállalókat”, elmondva, hogy az előadás után az osztályában izgalmas eszmecserét folytatott az ötletekről. Jankiewicz így zárta: a diákok „alig várták, hogy megvitassák a felvetett kérdéseket. Sajnos az iskolánk nem engedte, hogy ez a párbeszéd létrejöjjön, kivéve néhány tanárt, akiknek volt bátorsága bevonni a diákokat.”
+
+Amit az újság nem közölt, az a tény, hogy az iskola vezetősége kihívta a rendőrséget, hogy közbelépjen és „helyreállítsa a békét” – amely, elég ironikusan, a legcsekélyebb mértékben sem forgott veszélyben, mivel a diákokból álló közönség végig jól viselkedett és figyelmes volt. A Gatto és a Szülői Egyesület között az iskolában kitűzött esti találkozót a tankerületi hatóságok önhatalmúlag betiltották, végső támadásként a szólásszabadság és a gyülekezési szabadság elve ellen.
+
+Semmi sem mutatná be jobban John Taylor Gatto munkásságának és ennek a kis könyvnek a maradandó jelentőségét, mint ez a siralmas történet. Sokat elárul Gatto gondolatainak erejéről, sürgető voltáról és folyamatos időszerűségéről, hogy az iskolai hatóságok az első megjelenésük után 12 évvel is igyekeznek kizárni őket, sőt még attól is félnek, hogy vitába szálljanak velük. – Folytatódjék hát a keresztes hadjárat!
+
+— Chris Plant  
+New Society Publishers  
+2005. február
