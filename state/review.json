@@ -1,5 +1,5 @@
 {
- "cursor": "05:016",
+ "cursor": "07:008",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -555,6 +555,42 @@
   "05:016": {
    "status": "reviewed",
    "ts": "2026-12-22T11:46:30"
+  },
+  "07:001": {
+   "status": "reviewed",
+   "ts": "2026-12-22T11:57:11"
+  },
+  "07:002": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-22T12:01:20"
+  },
+  "07:003": {
+   "status": "reviewed",
+   "ts": "2026-12-23T21:00:56"
+  },
+  "07:004": {
+   "status": "reviewed",
+   "ts": "2026-12-23T21:00:59"
+  },
+  "07:005": {
+   "status": "flagged",
+   "note": "nem katasztrofa, de ezen meg lehetne ragodni egy kicsit",
+   "ts": "2026-12-23T21:22:05"
+  },
+  "07:006": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-23T21:57:03"
+  },
+  "07:007": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-23T22:15:12"
+  },
+  "07:008": {
+   "status": "reviewed",
+   "ts": "2026-12-23T22:15:14"
   }
  },
  "chapters": {
@@ -590,6 +626,14 @@
    "adopted": "2026-12-20T17:46:04",
    "merged_with": [
     "opencode-go/gpt-5.6-luna p1"
+   ]
+  },
+  "07-ch02": {
+   "model": "opencode-go/deepseek-v4-pro",
+   "version": "p3",
+   "adopted": "2026-12-22T11:57:04",
+   "merged_with": [
+    "opencode-go/gpt-6-luna p3"
    ]
   }
  }

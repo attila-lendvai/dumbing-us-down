@@ -4,4 +4,4 @@ Ezt a 25. évfordulós kiadást mély szeretettel ajánlom skót feleségemnek, 
 
 Isten áldjon mindnyájatokat, amiért magasabb értelemmel töltitek meg az életemet!
 
-„Ragyogj és tündökölj a sötétséggel szemben.”
+„Ragyogj és tündökölj a sötétséggel szemben!”
