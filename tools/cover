@@ -37,12 +37,13 @@ FONTS = {
     "EBGaramond-Italic[wght].ttf": "bba2c4499c93c9612b90b9825d32b07da52fce2fe57562a1eb6b833553f93c4e",
 }
 
-GOLD_TOP = (255, 253, 236)
-GOLD_BOTTOM = (252, 223, 143)
-RIM = (120, 88, 36)
-LIT = (255, 251, 226)
+GOLD_TOP = (255, 251, 208)
+GOLD_BOTTOM = (241, 207, 112)
+RIM = (112, 80, 30)
+LIT = (255, 251, 222)
 INK_WHITE = (255, 255, 255)
 SHADOW = (28, 22, 14)
+SHADE = (118, 82, 24)
 
 # The small caps of EB Garamond are noticeably smaller than the capitals,
 # so the title's lowercase is set a little larger than the initial.
@@ -190,19 +191,26 @@ def letterpress(alpha, gold):
     box = alpha.getbbox()
     fill = gold_gradient(box) if gold else Image.new("RGB", SIZE, INK_WHITE)
     out = Image.new("RGB", SIZE, (0, 0, 0))
-    out.paste(fill, (0, 0), alpha)
 
+    # Shadow and rim sit behind the glyph: clip them to its outside so they
+    # never darken the face of the lettering.
+    outside = ImageChops.invert(alpha)
     shadow = offset(alpha, 3, 3).filter(ImageFilter.GaussianBlur(2))
-    out.paste(Image.new("RGB", SIZE, SHADOW), (0, 0),
-              shadow.point(lambda v: v // 4))
+    shadow = ImageChops.multiply(shadow, outside)
+    out.paste(Image.new("RGB", SIZE, SHADOW), (0, 0), shadow.point(lambda v: v // 3))
 
     ring = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(3)), alpha)
-    out.paste(Image.new("RGB", SIZE, RIM), (0, 0),
-              ring.point(lambda v: v // 8))
+    out.paste(Image.new("RGB", SIZE, RIM), (0, 0), ring.point(lambda v: v // 4))
 
-    lit = ImageChops.subtract(alpha, offset(alpha, 1, 1))
-    out.paste(Image.new("RGB", SIZE, LIT), (0, 0),
-              lit.point(lambda v: v // 2))
+    out.paste(fill, (0, 0), alpha)
+
+    # Bevel: a bright top-left edge and a deep-gold bottom-right edge give
+    # the gold lettering the metallic shine of the publisher's cover.
+    lit = ImageChops.subtract(alpha, offset(alpha, 2, 2))
+    out.paste(Image.new("RGB", SIZE, LIT), (0, 0), lit.point(lambda v: v * 3 // 4))
+
+    shade = ImageChops.subtract(alpha, offset(alpha, -1, -1))
+    out.paste(Image.new("RGB", SIZE, SHADE), (0, 0), shade.point(lambda v: v // 6))
     return out, alpha
 
 
