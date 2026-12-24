@@ -17,17 +17,19 @@ CH ?=
 MERGE ?=
 FORCE ?=
 ALLOW_REF ?=
+STATIC ?=
 
-.PHONY: extract check status draft compare adopt review scan epub cover tag release refs refs-check context context-check lint help
+.PHONY: extract check status draft adopt review scan epub cover tag release refs refs-check context context-check lint help
 
 help:
 	@echo "make extract              extract english.epub -> src/en + segments"
 	@echo "make reindex              rebuild state/segments.json from src/en"
 	@echo "make draft MODEL=...      translate missing chapters into drafts/"
-	@echo "make compare [A=... B=...] text flow; no models = all drafts"
-	@echo "                          MERGE=1 to pick blocks into src/hu"
 	@echo "make adopt MODEL=...      adopt drafts into src/hu/"
 	@echo "make review [CH=...]      interactive review"
+	@echo "                          A=... B=... show draft variants; v toggles"
+	@echo "                          MERGE=1 skips the write prompt, FORCE=1"
+	@echo "                          overwrites reviewed blocks, STATIC=1 prints"
 	@echo "make scan                 consistency report -> state/scan.md"
 	@echo "make epub                 build Hungarian + bilingual EPUBs"
 	@echo "                          -draft if unreviewed, -preview if filled"
@@ -62,15 +64,13 @@ status:
 draft:
 	MODEL=$(MODEL) PROMPT_VERSION=$(VERSION) ./tools/draft.sh $(CH)
 
-compare:
-	./tools/book compare $(A) $(B) $(C) $(D) $(CH) --version $(VERSION) \
-		$(if $(MERGE),--merge) $(if $(FORCE),--force) $(if $(ALLOW_REF),--allow-ref)
-
 adopt:
 	./tools/book adopt $(MODEL) $(CH) --version $(VERSION)
 
 review:
-	./tools/book review $(CH)
+	./tools/book review $(A) $(B) $(C) $(D) $(CH) --version $(VERSION) \
+		$(if $(MERGE),--merge) $(if $(FORCE),--force) \
+		$(if $(ALLOW_REF),--allow-ref) $(if $(STATIC),--static)
 
 scan:
 	MODEL=$(MODEL) ./tools/scan.sh

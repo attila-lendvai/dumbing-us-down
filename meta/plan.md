@@ -56,7 +56,7 @@ out/dumbing-us-down-gatto-hu[-draft].epub  build output
 ```bash
 make extract                      # english.epub → src/en + state/segments.json
 make draft MODEL=opencode-go/gpt-6-luna   # translate all missing chapters into drafts/
-make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=10-ch01
+make review A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=10-ch01  # review and pick drafts
 make adopt MODEL=opencode-go/gpt-6-luna   # draft → src/hu (per chapter, refuses reviewed)
 make review                       # interactive: next unreviewed segment
 make scan                         # glossary/consistency report (LLM)
@@ -67,9 +67,10 @@ Two passes per chapter: the model writes a draft, then revises it against the
 source in the same session (see `meta/translate-prompt.md`). `tools/draft.sh`
 runs `book check` after each chapter and does one repair pass on mismatch.
 
-Review loop: `book review` shows the next unreviewed segment (EN + HU), keys:
-`Enter`/`d` = reviewed, `f` = flag with a note, `s` = skip, `e` = open the
-chapter in `$EDITOR`, `q` = quit. `book review --status` lists progress;
+Review loop: `book review` shows the next unreviewed segment (EN + HU) and
+available draft variants: `Enter`/`d` = reviewed, `f` = flag with a note,
+`s` = skip, `v` = show/hide variants, `1`–`4` = pick a variant, `e` = edit
+the current block, `q` = quit. `book review --status` lists progress;
 `book status` gives per-chapter bars.
 
 ## Imported translations
@@ -106,7 +107,7 @@ negligible for a whole book, so draft everything before comparing.
 
 - [x] Source inspected (EPUB 3, no footnotes, pagebreak spans to strip)
 - [x] Tools installed (pandoc 3.7, EPUBCheck 4.2.6, JRE 25)
-- [x] Scaffolding, extractor, review/compare/adopt/check tooling
+- [x] Scaffolding, extractor, review/adopt/check tooling
 - [ ] Glossary curated by hand
 - [x] Model bake-off (default: gpt-6-luna; runner-up: gemini-4-argon-contributor)
 - [ ] Translation + review

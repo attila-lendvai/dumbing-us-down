@@ -51,7 +51,7 @@ Lendvai Attila vagyok, és több dolog inspirált meg erre a fordításra:
 A könyv struktúráját megtartjuk egészen a bekezdések szintjéig a
 fordításban is. Különböző programok segítik a fordítási folyamatot,
 amelyek megtalálhatóak ebben a git repo-ban. LLM-ek segítségével
-készült több gépi fordítás, amikből a `make compare` folyamatban lehet
+készült több gépi fordítás, amikből a `make review` folyamatban lehet
 választani, majd kézzel átszerkeszteni az átszerkesztést igénylő
 mondatokat.
 
@@ -70,7 +70,7 @@ Könyvtárak:
  - `drafts/`: itt vannak az LLM-ek által lefordított verziók (plusz
    egy Mohári fordítás az eredeti struktúrájához igazított
    verziója). Ezekből lehet mazsolázni, egymással és az eredetivel
-   összehasonlítani a `make compare` paranccsal.
+   összehasonlítani a `make review` paranccsal.
 
  - `refs/`: az innen-onnan összegyűjtött, emberek által fordított
    cikkek, források.
@@ -92,10 +92,10 @@ opencode run -m opencode-go/gpt-6-luna "Reply with exactly: OK"
 ```bash
 make status                          # progress table
 make draft CH=06-ch01                # translate one chapter (default model)
-make compare CH=06-ch01              # all available drafts in text flow
-make compare A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=06-ch01
+make review CH=06-ch01              # review, compare and pick draft variants
+make review A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=06-ch01
 make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
-make review                          # interactive paragraph review
+make review                          # continue across adopted chapters
 make scan                            # glossary/consistency report
 make epub                            # Hungarian + bilingual EPUBs; -draft/-preview
 ```
@@ -186,7 +186,12 @@ out/dumbing-us-down-gatto-hu[-draft|-preview].epub  build output (gitignored)
 
 ## Review
 
-`make review` shows the next unreviewed segment with EN above and HU below:
+`make review` shows the next unreviewed segment with EN above and HU below.
+Available drafts are shown as numbered variants; `v` toggles them. With no
+model arguments, one draft per model is found automatically; `A=`–`D=` with
+`make review` and `--version` select them explicitly. Picking a variant writes
+just that block, creating a missing chapter from the chosen draft. Pass `CH`
+for a chapter that is not adopted yet.
 
 | key | action |
 |---|---|
@@ -195,21 +200,30 @@ out/dumbing-us-down-gatto-hu[-draft|-preview].epub  build output (gitignored)
 | `p` / `←` / `↑` | previous |
 | `s` | skip (same as next) |
 | `f` | flag with a note, next |
-| `u` | undo this segment's status |
+| `u` | clear this segment's review status |
 | `g` | jump to a segment id (`05:003`, `5:3`, or `003` for this chapter) |
-| `e` | open the chapter in `$EDITOR` |
+| `e` | edit just this block in `$EDITOR` |
+| `z` | undo the last content change |
+| `v` | show or hide the draft variants |
+| `1`–`4` | pick the numbered variant for this block |
 | `SPACE` / `r` | re-read the chapter from disk (automatic when the file changes) |
 | `[` / `]` | previous / next chapter |
 | `F` | jump to the next flagged segment |
+| `N` / `P` | jump to the next / previous flagged or unreviewed segment |
 | `?` | help |
 | `q` | quit (cursor is saved) |
 
-Keys act immediately (no Enter needed, arrow keys included); only `f` and `g`
-ask for a line of input. Review progress and the cursor live in
-`state/review.json`.
+Keys act immediately (no Enter needed, arrow keys included); only `f`, `g`
+and the first-write confirmation ask for a line of input. Review progress and
+the cursor live in `state/review.json`. Picking or editing a reviewed or
+flagged block needs `FORCE=1` (`--force`); `MERGE=1` (`--merge`) skips the
+first-write confirmation, and `ALLOW_REF=1` (`--allow-ref`) permits picking
+from an imported translation.
 
 Non-interactive: `book review --status`, `--done ID`, `--flag ID --note "note"`,
-`--reset ID`.
+`--reset ID`. `book review --static [variants…] [chapters…]` (or
+`STATIC=1 make review`) prints the blocks and variants without changing
+anything.
 
 ## CI and releases
 

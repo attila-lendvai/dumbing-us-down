@@ -50,9 +50,8 @@ make extract                      # english.epub -> src/en/NN-id.md + state/segm
 make reindex                      # rebuild state/segments.json from src/en (no extraction)
 make draft MODEL=opencode-go/gpt-6-luna   # translate all missing chapters into drafts/<model>--p1/
 make draft MODEL=... CH=06-ch01   # one chapter (CH also accepts ch01 or 6)
-make compare [A=... B=...] CH=06-ch01  # terminal; no models = all drafts
 make adopt MODEL=opencode-go/gpt-6-luna   # drafts -> src/hu (refuses reviewed chapters)
-make review [CH=...]              # interactive review loop
+make review [CH=...] [A=... B=...] # review, compare and pick variants; STATIC=1 dumps
 make scan                         # LLM consistency report -> state/scan.md
 make epub                         # Hungarian + bilingual EPUBs; -draft until all reviewed
 make cover                        # rebuild meta/cover-hu.jpg from the textless artwork
@@ -67,7 +66,7 @@ make lint [MODEL=...] [CH=...]    # footnote sources, doubled articles, placehol
 ```
 
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,
-`compare`, `adopt`, `build`, `refs`, `terms`, `context`, `lint`. Glossary tooling:
+`adopt`, `build`, `refs`, `terms`, `context`, `lint`. Glossary tooling:
 
 ```bash
 ./tools/book terms coverage [CH]        # missing terms, ranked by frequency
@@ -86,15 +85,16 @@ Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
 - `book review --status | --done ID | --flag ID --note "note" | --reset ID`
-- `book compare [A B …] --static` — print everything, no paging
-- `book compare [A B …] --merge` — pick blocks into `src/hu` by variant
-  number (`1`–`4`); `e` edits just that block, `d` marks it reviewed and
-  advances; the first write asks for confirmation (`--merge` skips it).
-  With no variants, every available draft is shown in text flow (up to 4
-  per chapter, deduplicated per model, stable order with numbered sections
-  for holes).
-  `--force` overwrites reviewed segments; `--allow-ref` permits picking from
-  an imported translation (refused by default).
+- `book review [A B …] [chapter…]` — the interactive review and variant UI:
+  `d`/Enter marks reviewed, `e` edits the current block, `z` undoes a content
+  change, `v` toggles variant columns, `1`–`4` picks a variant, `u` clears
+  review status. Picking creates a missing chapter after confirmation
+  (`--merge` skips it). With no models, every available model contributes one
+  draft; a chapter can show up to four variants. `--force` overwrites
+  reviewed/flagged blocks; `--allow-ref` permits picking from an imported
+  translation (refused by default).
+- `book review --static [A B …] [chapter…]` — print everything, no paging or
+  changes
 - `book adopt MODEL --version p3` — adopt a newer prompt version
 
 `opencode models` lists valid ids. Defaults live in the `Makefile`.
@@ -165,12 +165,13 @@ legitimately as the book grows and never invalidate a chapter).
 2. `make draft MODEL=<id>`; drafts land in `drafts/<model with / → __>--p1/`.
    The model does a draft pass and a self-revision pass, then `book check`
    runs; on structural mismatch `tools/draft.sh` does one repair session.
-3. `make compare [A=<id> B=<id>] CH=<chapter>`; with no models it shows
-   every available draft; `n`/`p` to move, `q` to quit.
+3. `make review [A=<id> B=<id>] CH=<chapter>`; with no models it finds one
+   draft per model; `v` toggles the variants and `1`–`4` pick one.
 4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
    are protected.
 5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f = flag
-   (note), u = undo, s = skip, e = $EDITOR, g = goto id, SPACE/r = reload
+   (note), u = clear status, s = skip, e = edit current block, z = undo
+   content change, v = variants, 1–4 = pick, g = goto id, SPACE/r = reload
    from disk (also automatic when the file's mtime changes), [ ] = chapter,
    F = next flagged, N/P = next/previous flagged or unreviewed, q = quit.
    The cursor persists between sessions.
@@ -347,7 +348,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   (`# 1 The Seven-Lesson Schoolteacher`); keep them in the translation.
 - Pandoc's GFM writer escapes characters; run `book reindex` after manually
   editing `src/en/` is not supported (don't).
-- Terminal width: `compare` wraps to the current terminal; `COLUMNS` is
+- Terminal width: `review` wraps to the current terminal; `COLUMNS` is
   respected via `shutil.get_terminal_size`.
 - `sudo` is passwordless **only** for `/usr/bin/apt-get`, `/usr/bin/apt`,
   `/usr/bin/dpkg` (`/etc/sudoers.d/alendvai`). Everything else asks for a
@@ -371,5 +372,5 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
 - Glossary is a starter list, not curated; the full-book translation has not
   started. Terms and the book title now also come from the imported published
   translations (`refs/`), attributed in `meta/glossary.md`.
-- Next: curate glossary → `make draft` for both models → `make compare` →
-  adopt → review → scan → build.
+- Next: curate glossary → `make draft` for both models → `make review` →
+  scan → build.

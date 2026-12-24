@@ -5,8 +5,7 @@ Subcommands:
   extract   english.epub -> src/en/NN-id.md + state/segments.json + meta files
   check     strict 1:1 block alignment of a translation against the source
   status    per-chapter progress
-  review    interactive segment review (or --status/--done/--flag/--reset)
-  compare   terminal text-flow comparison of drafts, segment by segment
+  review    interactive review, variant picker and comparison
   adopt     copy a draft into src/hu (refuses chapters with reviewed segments)
   build     check + pandoc + epubcheck (Hungarian and bilingual EPUBs)
 """
@@ -658,45 +657,18 @@ def build_units(segdata, rev, chapters):
     return units
 
 
-def show_unit(u, width, color=True):
-    dim = "\033[2m" if color else ""
-    bold = "\033[1m" if color else ""
-    reset = "\033[0m" if color else ""
-    status = load_review()["segments"].get(u["seg"]["id"], {}).get("status", "-")
-    print(f"\n{bold}{u['chapter']} · {u['seg']['id']} · "
-          f"{u['idx'] + 1}/{u['en_count']} · {status}{reset}")
-    print(f"{dim}EN ({u['seg']['type']}){reset}")
-    for line in wrap_text(r_block(u["en"]), width):
-        print("  " + line)
-    print(f"{dim}HU{reset}")
-    if u["hu_count"] != u["en_count"]:
-        print(f"  [!] structure mismatch: EN {u['en_count']} blocks, "
-              f"HU {u['hu_count']} — run `book check`")
-    if u["hu"] is None:
-        print("  (missing — structure mismatch)")
-    else:
-        for line in wrap_text(r_block(u["hu"]), width):
-            print("  " + line)
-
-
-def wrap_text(text, width):
-    lines = []
-    for para in text.split("\n"):
-        lines.extend(textwrap.wrap(para, width=width,
-                                   break_long_words=False,
-                                   break_on_hyphens=False) or [""])
-    return lines
-
-
 REVIEW_HELP = """\
   d / Enter    mark reviewed, next
   n / → / ↓    next (no status change)
   p / ← / ↑    previous
   s            skip (same as next)
   f            flag with a note, next
-  u            undo this segment's status
+  u            clear this segment's review status
   g            go to a segment id (05:003, 5:3, or 003 for this chapter)
-  e            open the chapter in $EDITOR
+  e            edit the current block in $EDITOR
+  z            undo the last content change
+  v            show or hide the draft variants
+  1-4          pick the numbered variant for this block
   SPACE / r    re-read the chapter from disk (happens automatically on change)
   [ / ]        previous / next chapter
   F            jump to the next flagged segment
@@ -818,236 +790,7 @@ def normalize_segment_id(target, chapter):
     return None
 
 
-def cmd_review(args):
-    segdata = load_segments()
-    rev = load_review()
-    chapters = resolve_chapters(segdata, args.chapters)
-
-    if args.status:
-        units = build_units(segdata, rev, chapters)
-        n = len(units)
-        done = sum(1 for u in units
-                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
-                   == "reviewed")
-        flagged = [u["seg"]["id"] for u in units
-                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
-                   == "flagged"]
-        adopted = len({u["chapter"] for u in units})
-        print(f"{done}/{n} segments reviewed "
-              f"({adopted} adopted chapter(s))")
-        if flagged:
-            print("flagged: " + ", ".join(flagged))
-        return
-
-    if args.done or args.flag or args.reset:
-        sid = args.done or args.flag or args.reset
-        entry = rev["segments"].setdefault(sid, {})
-        if args.done:
-            entry.update(status="reviewed", ts=now())
-            msg = "reviewed"
-        elif args.flag:
-            entry.update(status="flagged", note=args.note, ts=now())
-            msg = "flagged"
-        else:
-            rev["segments"].pop(sid, None)
-            msg = "cleared"
-        # keep cursor after the touched segment
-        rev["cursor"] = sid
-        save_review(rev)
-        print(f"{sid}: {msg}")
-        return
-
-    units = build_units(segdata, rev, chapters)
-    if not units:
-        die("no adopted chapters to review (run `book adopt ...` first)")
-    by_id = {u["seg"]["id"]: i for i, u in enumerate(units)}
-
-    def status_of(sid):
-        return rev["segments"].get(sid, {}).get("status", "drafted")
-
-    start = 0
-    if args.start:
-        start = by_id.get(args.start, 0)
-    elif rev.get("cursor") in by_id:
-        start = by_id[rev["cursor"]]
-    else:
-        for i, u in enumerate(units):
-            if status_of(u["seg"]["id"]) != "reviewed":
-                start = i
-                break
-
-    width = min(100, shutil.get_terminal_size((100, 24)).columns - 4)
-    i = start
-    total = len(units)
-
-    def file_mtimes():
-        out = {}
-        for name in {x["chapter"] for x in units}:
-            try:
-                out[name] = (HU / f"{name}.md").stat().st_mtime_ns
-            except FileNotFoundError:
-                out[name] = None
-        return out
-
-    mtimes = file_mtimes()
-
-    while 0 <= i < total:
-        u = units[i]
-        sid = u["seg"]["id"]
-
-        # pick up edits made outside the review (e.g. Emacs over SSH)
-        if file_mtimes() != mtimes:
-            units = build_units(segdata, rev, chapters)
-            by_id = {x["seg"]["id"]: k for k, x in enumerate(units)}
-            total = len(units)
-            if not total:
-                break
-            i = by_id.get(sid, min(i, total - 1))
-            mtimes = file_mtimes()
-            print("(file changed on disk — reloaded)")
-            u = units[i]
-            sid = u["seg"]["id"]
-
-        show_unit(u, width, color=sys.stdout.isatty())
-        st = status_of(sid)
-        note = rev["segments"].get(sid, {}).get("note")
-        print(f"\n[{i + 1}/{total}] {sid} · {st}"
-              + (f" · {note}" if note else ""))
-        print("d done  n next  p prev  f flag  u undo  g goto  e edit  "
-              "SPACE reload  [ ] chapter  F flagged  q quit  ? help",
-              flush=True)
-
-        key = read_key()
-
-        if key in ("done", "d", ""):
-            rev["segments"][sid] = {"status": "reviewed", "ts": now()}
-            i += 1
-        elif key in ("n", "s", "next"):
-            i += 1
-        elif key in ("p", "prev"):
-            i -= 1
-        elif key == "f" or key.startswith("f "):
-            note = key[1:].strip() if key.startswith("f ") else ""
-            if not note:
-                entry = rev["segments"].get(sid, {})
-                initial = (entry.get("note", "")
-                           if entry.get("status") == "flagged" else "")
-                note = read_line("note: ", initial=initial) or ""
-            rev["segments"][sid] = {"status": "flagged", "note": note,
-                                    "ts": now()}
-            i += 1
-        elif key == "u":
-            rev["segments"].pop(sid, None)
-            print(f"{sid}: status cleared")
-        elif key in ("g",) or key.startswith("g "):
-            target = key[1:].strip() if key.startswith("g ") else ""
-            if not target:
-                target = (read_line("segment id (05:003, or 003 for this "
-                                    "chapter): ") or "")
-            sid2 = normalize_segment_id(target, u["chapter"]) if target else None
-            if sid2 in by_id:
-                i = by_id[sid2]
-            else:
-                ids = [x["seg"]["id"] for x in units
-                       if x["chapter"] == u["chapter"]]
-                print(f"unknown segment {target!r}; this chapter has "
-                      f"{ids[0]} … {ids[-1]}")
-        elif key in ("r", " "):
-            units = build_units(segdata, rev, chapters)
-            by_id = {x["seg"]["id"]: k for k, x in enumerate(units)}
-            total = len(units)
-            if not total:
-                break
-            i = by_id.get(sid, min(i, total - 1))
-            mtimes = file_mtimes()
-            print("(reloaded)")
-        elif key == "e":
-            editor = os.environ.get("EDITOR", "vi")
-            subprocess.call([editor, str(HU / f"{u['chapter']}.md")])
-            units = build_units(segdata, rev, chapters)
-            by_id = {x["seg"]["id"]: k for k, x in enumerate(units)}
-            total = len(units)
-            i = by_id.get(sid, min(i, total - 1))
-            mtimes = file_mtimes()
-        elif key == "]":
-            j = i + 1
-            while j < total and units[j]["chapter"] == u["chapter"]:
-                j += 1
-            if j < total:
-                i = j
-            else:
-                print("(last chapter)")
-        elif key == "[":
-            j = i
-            while j > 0 and units[j - 1]["chapter"] == u["chapter"]:
-                j -= 1
-            if j > 0:
-                i = j - 1
-            else:
-                print("(first chapter)")
-        elif key == "F":
-            nxt = next((j for j in range(i + 1, total)
-                        if status_of(units[j]["seg"]["id"]) == "flagged"),
-                       None)
-            if nxt is None:
-                nxt = next((j for j in range(0, i)
-                            if status_of(units[j]["seg"]["id"]) == "flagged"),
-                           None)
-            if nxt is None:
-                print("(no flagged segments)")
-            else:
-                i = nxt
-        elif key == "N":
-            nxt = next((j for j in range(i + 1, total)
-                        if status_of(units[j]["seg"]["id"]) != "reviewed"),
-                       None)
-            if nxt is None:
-                nxt = next((j for j in range(0, i)
-                            if status_of(units[j]["seg"]["id"]) != "reviewed"),
-                           None)
-            if nxt is None:
-                print("(no flagged or unreviewed segments)")
-            else:
-                i = nxt
-        elif key == "P":
-            nxt = next((j for j in range(i - 1, -1, -1)
-                        if status_of(units[j]["seg"]["id"]) != "reviewed"),
-                       None)
-            if nxt is None:
-                nxt = next((j for j in range(total - 1, i, -1)
-                            if status_of(units[j]["seg"]["id"])
-                            != "reviewed"), None)
-            if nxt is None:
-                print("(no flagged or unreviewed segments)")
-            else:
-                i = nxt
-        elif key == "?":
-            print(REVIEW_HELP)
-        elif key in ("q", "quit"):
-            if 0 <= i < total:
-                rev["cursor"] = units[i]["seg"]["id"]
-            save_review(rev)
-            print("\nsaved state/review.json")
-            return
-
-        if i < 0:
-            i = 0
-            print("(first segment)")
-        if i >= total:
-            i = total - 1
-            print("(last segment)")
-
-        if total:
-            rev["cursor"] = units[min(i, total - 1)]["seg"]["id"]
-        save_review(rev)
-
-    if total:
-        rev["cursor"] = units[-1]["seg"]["id"]
-    save_review(rev)
-    print("saved state/review.json")
-
-
-# ---------------------------------------------------------------- compare
+# ---------------------------------------------------------------- drafts
 
 MAX_COLUMNS = 4
 
@@ -1078,7 +821,7 @@ def is_ref_dir(d):
 
 
 def is_chapter_spec(segdata, spec):
-    """Whether a compare positional token names a chapter, not a variant."""
+    """Whether a review positional token names a chapter, not a variant."""
     spec = spec.removesuffix(".md")
     if any(n == spec or n.split("-", 1)[-1] == spec or n.startswith(spec)
            for n in segdata["chapters"]):
@@ -1123,31 +866,136 @@ def auto_variants(chapters, version):
     return sorted(chosen, key=lambda v: v["label"])
 
 
-def cmd_compare(args):
+def load_chapter_data(name, variants, explicit_variants):
+    en_blocks = parse_file(EN / f"{name}.md")
+    hu_path = HU / f"{name}.md"
+    hu_blocks = chapter_blocks(hu_path)
+    if hu_blocks is None:
+        hu_raw, hu_defs = None, []
+    else:
+        hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
+    sources = variants
+    if not explicit_variants:
+        sources = [v for v in variants
+                   if (v["dir"] / f"{name}.md").exists()]
+    slots = []
+    for base in sources:
+        path = base["dir"] / f"{name}.md"
+        present = path.exists()
+        if present:
+            blocks = chapter_blocks(path)
+            raw, _ = split_defs(raw_blocks(path))
+        else:
+            blocks, raw = None, None
+        slots.append(dict(base, path=path, present=present,
+                          blocks=blocks, raw=raw))
+    return {
+        "name": name,
+        "en_blocks": en_blocks,
+        "hu_path": hu_path,
+        "hu_blocks": hu_blocks,
+        "hu_raw": hu_raw,
+        "hu_defs": hu_defs,
+        "hu_mtime": hu_path.stat().st_mtime_ns if hu_path.exists() else None,
+        "slots": slots,
+    }
+
+
+def reload_hu(data):
+    path = data["hu_path"]
+    data["hu_blocks"] = chapter_blocks(path)
+    if data["hu_blocks"] is None:
+        data["hu_raw"], data["hu_defs"] = None, []
+    else:
+        data["hu_raw"], data["hu_defs"] = split_defs(raw_blocks(path))
+    data["hu_mtime"] = path.stat().st_mtime_ns if path.exists() else None
+
+
+def write_hu(data):
+    write_blocks(data["hu_path"], data["hu_raw"] + data["hu_defs"])
+    data["hu_blocks"] = chapter_blocks(data["hu_path"])
+    data["hu_mtime"] = data["hu_path"].stat().st_mtime_ns
+
+
+def warn_mismatch(data):
+    if data["hu_blocks"] is None:
+        return
+    if len(data["hu_blocks"]) != len(data["en_blocks"]):
+        warn(f"{data['name']}: {len(data['hu_blocks'])} adopted block(s) "
+             f"vs {len(data['en_blocks'])} source block(s)")
+
+
+def cmd_review(args):
     segdata = load_segments()
+    rev = load_review()
     model_args, chapter_specs = [], []
     for item in args.items:
         (chapter_specs if is_chapter_spec(segdata, item)
          else model_args).append(item)
-    if len(model_args) > MAX_COLUMNS:
-        die(f"at most {MAX_COLUMNS} variants can be compared at once")
     chapters = resolve_chapters(segdata, chapter_specs)
 
+    if args.status:
+        units = build_units(segdata, rev, chapters)
+        n = len(units)
+        done = sum(1 for u in units
+                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
+                   == "reviewed")
+        flagged = [u["seg"]["id"] for u in units
+                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
+                   == "flagged"]
+        adopted = len({u["chapter"] for u in units})
+        print(f"{done}/{n} segments reviewed "
+              f"({adopted} adopted chapter(s))")
+        if flagged:
+            print("flagged: " + ", ".join(flagged))
+        return
+
+    if args.done or args.flag or args.reset:
+        sid = args.done or args.flag or args.reset
+        entry = rev["segments"].setdefault(sid, {})
+        if args.done:
+            entry.pop("note", None)
+            entry.update(status="reviewed", ts=now())
+            msg = "reviewed"
+        elif args.flag:
+            entry.update(status="flagged", note=args.note, ts=now())
+            msg = "flagged"
+        else:
+            rev["segments"].pop(sid, None)
+            msg = "cleared"
+        # keep cursor after the touched segment
+        rev["cursor"] = sid
+        save_review(rev)
+        print(f"{sid}: {msg}")
+        return
+
     if model_args:
+        if len(model_args) > MAX_COLUMNS:
+            die(f"at most {MAX_COLUMNS} variants can be shown at once")
         variants = [variant_from_dir(resolve_draft_dir(spec, args.version))
                     for spec in model_args]
+        explicit_variants = True
     else:
         variants = auto_variants(chapters, args.version)
-        if not variants:
-            die("no drafts available for the requested chapters")
-        for name in chapters:
-            avail = [v for v in variants
-                     if (v["dir"] / f"{name}.md").exists()]
-            if len(avail) > MAX_COLUMNS:
-                labels = ", ".join(v["label"] for v in avail)
-                die(f"{name}: {len(avail)} variants available "
-                    f"(max {MAX_COLUMNS}): {labels}\n"
-                    f"  pass up to {MAX_COLUMNS} model names in order")
+        explicit_variants = False
+
+    if chapter_specs:
+        selected = chapters
+    else:
+        selected = [name for name in chapters
+                    if (HU / f"{name}.md").exists()]
+        if not selected:
+            die("no adopted chapters to review "
+                "(pass a chapter to start from its drafts)")
+
+    entries = []
+    for name in selected:
+        for idx, seg in enumerate(segdata["chapters"][name]["segments"]):
+            entries.append((name, idx, seg["id"]))
+    total = len(entries)
+    if not total:
+        die("no segments to review")
+    by_sid = {sid: i for i, (_name, _idx, sid) in enumerate(entries)}
 
     width = min(120, shutil.get_terminal_size((120, 24)).columns)
     color = sys.stdout.isatty()
@@ -1162,20 +1010,37 @@ def cmd_compare(args):
     yellow = "\033[33m" if color else ""
     red = "\033[31m" if color else ""
     palette = [cyan, magenta, yellow, blue]
-    rev = load_review()
+
+    cache = {}
+
+    def get_data(name):
+        if name not in cache:
+            data = load_chapter_data(name, variants, explicit_variants)
+            warn_mismatch(data)
+            cache[name] = data
+        return cache[name]
+
+    def refresh_if_changed(name):
+        data = get_data(name)
+        path = data["hu_path"]
+        mtime = path.stat().st_mtime_ns if path.exists() else None
+        if mtime != data["hu_mtime"]:
+            reload_hu(data)
+            warn_mismatch(data)
+            print("(file changed on disk — reloaded)")
+        return data
+
     confirmed = bool(args.merge)
     undo = []
     touched = set()
-    quit_all = False
+    show_variants = bool(args.static or explicit_variants)
 
     def confirm(msg):
         nonlocal confirmed
         if confirmed:
             return True
-        print(msg + " [y/N] ", end="", flush=True)
-        answer = read_key()
-        print()
-        if answer in ("y", "Y", "yes"):
+        answer = read_line(msg + " [y/N] ")
+        if answer and answer.lower() in ("y", "yes"):
             confirmed = True
         return confirmed
 
@@ -1186,224 +1051,267 @@ def cmd_compare(args):
             return False
         return True
 
-    def step(delta):
-        """Move without quitting at either end of the comparison."""
-        nonlocal i
-        if delta > 0:
-            if i + 1 < n or ci + 1 < len(chapters):
-                i += 1
+    def status_of(sid):
+        return rev["segments"].get(sid, {}).get("status", "drafted")
+
+    def has_hu(data, idx):
+        return data["hu_raw"] is not None and idx < len(data["hu_raw"])
+
+    def wrap(text):
+        lines = []
+        for para in text.split("\n"):
+            lines.extend(textwrap.wrap(para, width=width,
+                                       break_long_words=False,
+                                       break_on_hyphens=False) or [""])
+        return lines
+
+    def put(text, prefix="  "):
+        for line in wrap(text):
+            print(prefix + line)
+
+    def render(index, hints=True):
+        name, idx, sid = entries[index]
+        data = refresh_if_changed(name)
+        segdata_ch = segdata["chapters"][name]
+        seg = segdata_ch["segments"][idx]
+        en_blocks = data["en_blocks"]
+        en = r_block(en_blocks[idx]) if idx < len(en_blocks) else "(nincs)"
+        kind = btype(en_blocks[idx]) if idx < len(en_blocks) else "?"
+        st = status_of(sid)
+        entry = rev["segments"].get(sid, {})
+        picked = entry.get("picked")
+        hu_raw = data["hu_raw"]
+        hu_blocks = data["hu_blocks"]
+        mark = ""
+        if hu_raw is not None and idx < len(hu_raw):
+            matches = [str(j + 1) for j, slot in enumerate(data["slots"])
+                       if slot["present"] and slot["raw"] is not None
+                       and idx < len(slot["raw"])
+                       and hu_raw[idx] == slot["raw"][idx]]
+            if matches:
+                mark = " · =" + ",".join(matches)
+        print(f"\n{bold}{name} · {segdata_ch['title'][:60]}{reset}")
+        meta = f"block {idx + 1}/{len(segdata_ch['segments'])} · {kind}"
+        status_color = (green if st == "reviewed" else
+                        red if st == "flagged" else yellow)
+        meta += f" · {sid} · {status_color}{st}{reset}"
+        if picked:
+            meta += f" · picked:{picked}"
+        if mark:
+            meta += mark
+        print(meta)
+        print(f"{dim}{'─' * width}{reset}")
+        print(f"{dim}{green}EN{reset}")
+        put(en, prefix=f"  {green}")
+        print()
+        print(f"{bold}HU{reset}")
+        if hu_blocks is None:
+            print(f"  {dim}(még nincs elfogadva; az első számválasztás "
+                  f"létrehozza a kiválasztott változatból){reset}")
+        elif idx >= len(hu_blocks):
+            print("  (nincs)")
+        else:
+            put(r_block(hu_blocks[idx]))
+        slots = data["slots"]
+        if show_variants and slots:
+            if len(slots) > MAX_COLUMNS:
+                print(f"  ({len(slots)} variants available; pass up to "
+                      f"{MAX_COLUMNS} model names)")
             else:
-                print("(end of comparison)")
-        elif i > 0:
-            i -= 1
+                for j, slot in enumerate(slots):
+                    print()
+                    color_code = palette[j % len(palette)]
+                    print(f"{color_code}{j + 1} {slot['label']}{reset}")
+                    if slot["present"]:
+                        cell = (r_block(slot["blocks"][idx])
+                                if slot["blocks"] is not None
+                                and idx < len(slot["blocks"]) else "(nincs)")
+                        put(cell)
+                    else:
+                        print("  (missing in this variant)")
+        if hints:
+            print(f"\n[{index + 1}/{total}] {sid} · {st}"
+                  + (f" · {entry.get('note')}" if entry.get("note") else ""))
+            key_hint = "[v] variants"
+            if show_variants and slots:
+                key_hint = (f"[1-{len(slots)}] pick" if len(slots) > 1
+                            else "[1] pick")
+            print(f"{grey}{key_hint}  [e] edit  [z] undo edit  "
+                  f"[Enter/d] done+next  [n]ext  [p]rev  [N]pending  "
+                  f"[P]prev pending  [u]ndo status  [f]lag  [g]oto  "
+                  f"[ ] chapter  [q]uit  [?]help{reset}", flush=True)
+        return data
+
+    def step(delta):
+        nonlocal i
+        j = i + delta
+        if 0 <= j < total:
+            i = j
+        elif delta > 0:
+            print("(end of review)")
         else:
             print("(first block)")
 
-    for ci, name in enumerate(chapters):
-        if quit_all:
-            break
-        en_blocks = parse_file(EN / f"{name}.md")
-        slots = []
-        for base in variants:
-            path = base["dir"] / f"{name}.md"
-            slot = dict(base, path=path, present=path.exists(),
-                        blocks=None, raw=None)
-            if slot["present"]:
-                slot["blocks"] = chapter_blocks(path)
-                slot["raw"], _ = split_defs(raw_blocks(path))
-            slots.append(slot)
-        if not any(s["present"] for s in slots):
-            warn(f"{name}: missing draft in every variant")
-            continue
-        hu_path = HU / f"{name}.md"
-        hu_blocks = chapter_blocks(hu_path)
-        if hu_blocks is not None:
-            hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
-        else:
-            hu_raw, hu_defs = None, []
-        hu_mtime = hu_path.stat().st_mtime_ns if hu_path.exists() else None
-        if hu_raw is not None and len(hu_raw) != len(en_blocks):
-            warn(f"{name}: {len(hu_raw)} adopted block(s) vs "
-                 f"{len(en_blocks)} source block(s)")
-        n = max([len(en_blocks), len(hu_raw or [])] +
-                [len(s["blocks"]) for s in slots if s["present"]])
-        segs = segdata["chapters"][name]["segments"]
-        ch_title = segdata["chapters"][name]["title"]
-        i = 0
-        for idx, seg in enumerate(segs):
-            if rev["segments"].get(seg["id"], {}).get("status") != "reviewed":
-                i = idx
-                break
-        while 0 <= i < n:
-            hu_path = HU / f"{name}.md"
-            if hu_path.exists():
-                mtime = hu_path.stat().st_mtime_ns
-                if mtime != hu_mtime:
-                    hu_blocks = chapter_blocks(hu_path)
-                    hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
-                    hu_mtime = mtime
-            en = r_block(en_blocks[i]) if i < len(en_blocks) else "(nincs)"
-            cells = []
-            for slot in slots:
-                if not slot["present"]:
-                    cells.append("")
-                elif i < len(slot["blocks"]):
-                    cells.append(r_block(slot["blocks"][i]))
-                else:
-                    cells.append("(nincs)")
-            sid = segs[i]["id"] if i < len(segs) else None
-            st = (rev["segments"].get(sid, {}).get("status", "drafted")
-                  if sid else "-")
-            picked = rev["segments"].get(sid, {}).get("picked") if sid else None
-            mark = ""
-            if hu_raw is not None and i < len(hu_raw):
-                matches = [str(j + 1) for j, slot in enumerate(slots)
-                           if slot["present"] and slot["raw"] is not None
-                           and i < len(slot["raw"])
-                           and hu_raw[i] == slot["raw"][i]]
-                if matches:
-                    mark = " · =" + ",".join(matches)
-            kind = btype(en_blocks[i]) if i < len(en_blocks) else "?"
-            print(f"\n{bold}{name} · {ch_title[:60]}{reset}")
-            meta = f"block {i + 1}/{n} · {kind}"
-            if sid:
-                status_color = (green if st == "reviewed" else
-                                red if st == "flagged" else yellow)
-                meta += f" · {sid} · {status_color}{st}{reset}"
-            if picked:
-                meta += f" · picked:{picked}"
-            if mark:
-                meta += mark
-            print(meta)
-            print(f"{dim}{'─' * width}{reset}")
-            print(f"{dim}{green}EN{reset}")
-            for line in wrap_text(en, width):
-                print(f"  {green}{line}{reset}")
-            print()
-            print(f"{bold}HU{reset}")
-            if hu_raw is None:
-                print("  (még nincs elfogadva; az első számválasztás "
-                      "létrehozza a kiválasztott változatból)")
+    def jump_chapter(direction):
+        nonlocal i
+        cur = entries[i][0]
+        if direction > 0:
+            j = i + 1
+            while j < total and entries[j][0] == cur:
+                j += 1
+            if j < total:
+                i = j
             else:
-                hu = r_block(hu_blocks[i]) if i < len(hu_blocks) else "(nincs)"
-                for line in wrap_text(hu, width):
-                    print("  " + line)
-            for j, slot in enumerate(slots):
-                print()
-                color_code = palette[j % len(palette)]
-                print(f"{color_code}{j + 1} {slot['label']}{reset}")
-                if slot["present"]:
-                    for line in wrap_text(cells[j], width):
-                        print("  " + line)
-            if args.static:
-                i += 1
-                continue
-            key_hint = (f"[1] pick" if len(slots) == 1
-                        else f"[1-{len(slots)}] pick")
-            print(f"\n{grey}{key_hint}  [e] edit  [Enter/d] done+next  "
-                  f"[n]ext  [p]rev  [N]pending  [P]prev pending  "
-                  f"[u]ndo  [f]lag  [q]uit{reset}",
-                  flush=True)
-            raw_key = read_key()
-            if raw_key == "quit":
-                print()
-                quit_all = True
+                print("(last chapter)")
+        else:
+            j = i - 1
+            while j >= 0 and entries[j][0] == cur:
+                j -= 1
+            if j >= 0:
+                i = j
+            else:
+                print("(first chapter)")
+
+    def seek(direction, pred):
+        for off in range(1, total):
+            j = (i + direction * off) % total
+            if pred(entries[j][2]):
+                return j
+        return None
+
+    def check_touched():
+        for name in sorted(touched):
+            ok, msg = check_chapter(EN / f"{name}.md", HU / f"{name}.md")
+            print(("✓ " if ok else "✗ ") + name
+                  + ("" if ok else f": {msg}"))
+
+    start = 0
+    if args.start:
+        target = args.start.strip()
+        if target in by_sid:
+            start = by_sid[target]
+        else:
+            sid2 = normalize_segment_id(target, entries[0][0])
+            if sid2 in by_sid:
+                start = by_sid[sid2]
+    elif rev.get("cursor") in by_sid:
+        start = by_sid[rev["cursor"]]
+    else:
+        for j, (_name, _idx, sid) in enumerate(entries):
+            if status_of(sid) != "reviewed":
+                start = j
                 break
-            if raw_key in ("next", "prev"):
-                continue
-            if raw_key == "done":
-                raw_key = "d"
-            elif raw_key == "esc":
-                continue
-            key, _, rest = raw_key.partition(" ")
-            if key == "q":
-                quit_all = True
-                break
-            if key.isdigit():
-                idx = int(key)
-                if not (1 <= idx <= len(slots)):
-                    print("unknown key")
-                    continue
-                slot = slots[idx - 1]
-                if not ref_guard(slot):
-                    continue
-                if not slot["present"]:
-                    print(f"{idx} is an empty column for {name} "
-                          f"({slot['label']})")
-                    continue
-                src_raw = slot["raw"]
-                if i >= len(src_raw):
-                    print(f"block {i + 1} missing in {slot['label']}")
-                    continue
-                if (sid and not args.force
-                        and rev["segments"].get(sid, {}).get("status")
-                        in ("reviewed", "flagged")):
-                    print(f"{sid} is {st}; picking would overwrite it "
-                          f"(use --force)")
-                    continue
-                if hu_raw is None:
-                    if not confirm(f"create {HU.name}/{name}.md "
-                                   f"from {slot['label']}?"):
-                        continue
-                    HU.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(slot["path"], hu_path)
-                    rev.setdefault("chapters", {})[name] = {
-                        "model": slot["model"], "version": slot["version"],
-                        "adopted": now(),
-                        "merged_with": [v["label"] for v in slots
-                                        if v["present"]
-                                        and v["dir"] != slot["dir"]]}
-                    save_review(rev)
-                    hu_blocks = chapter_blocks(hu_path)
-                    hu_raw, hu_defs = split_defs(raw_blocks(hu_path))
-                    hu_mtime = hu_path.stat().st_mtime_ns
-                new = src_raw[i]
-                if hu_raw[i] == new:
-                    print(f"block {i + 1} already equals {idx}")
-                    continue
-                undo.append((name, i, hu_raw[i]))
-                hu_raw[i] = new
-                write_blocks(hu_path, hu_raw + hu_defs)
-                hu_blocks = chapter_blocks(hu_path)
-                hu_mtime = hu_path.stat().st_mtime_ns
-                touched.add(name)
-                if sid:
-                    rev["segments"].setdefault(sid, {})["picked"] = \
-                        slot["label"]
-                    save_review(rev)
-                print(f"block {i + 1} ← {idx} ({slot['label']})")
-            elif key == "d":
-                if not sid:
-                    print("no segment on this block")
-                    continue
-                if hu_raw is None:
-                    print("nothing adopted yet; pick a variant first")
-                    continue
-                rev["segments"][sid] = {
-                    **rev["segments"].get(sid, {}),
-                    "status": "reviewed", "ts": now()}
-                rev["cursor"] = sid
-                save_review(rev)
+    i = start
+    if not show_variants:
+        initial = get_data(entries[i][0])
+        if initial["hu_raw"] is None and initial["slots"]:
+            show_variants = True
+
+    if args.static:
+        for j in range(total):
+            name = entries[j][0]
+            data = get_data(name)
+            if len(data["slots"]) > MAX_COLUMNS:
+                labels = ", ".join(s["label"] for s in data["slots"])
+                die(f"{name}: {len(data['slots'])} variants available "
+                    f"(max {MAX_COLUMNS}): {labels}\n"
+                    f"  pass up to {MAX_COLUMNS} model names in order")
+            render(j, hints=False)
+        return
+
+    while True:
+        data = render(i)
+        name, idx, sid = entries[i]
+        st = status_of(sid)
+        raw_key = read_key()
+        if raw_key == "quit":
+            if 0 <= i < total:
+                rev["cursor"] = entries[i][2]
+            save_review(rev)
+            check_touched()
+            print("\nsaved state/review.json")
+            return
+        if raw_key == "done":
+            raw_key = "d"
+        elif raw_key == "next":
+            raw_key = "n"
+        elif raw_key == "prev":
+            raw_key = "p"
+        elif raw_key == "esc":
+            continue
+        key, _, rest = raw_key.partition(" ")
+
+        if key == "q":
+            if 0 <= i < total:
+                rev["cursor"] = entries[i][2]
+            save_review(rev)
+            check_touched()
+            print("\nsaved state/review.json")
+            return
+        elif key == "d":
+            if not has_hu(data, idx):
+                print("nothing adopted yet; pick a variant first")
+            else:
+                entry = rev["segments"].setdefault(sid, {})
+                entry.pop("note", None)
+                entry.update(status="reviewed", ts=now())
                 step(+1)
-            elif key == "n":
-                step(+1)
-            elif key == "p":
-                step(-1)
-            elif key == "e":
-                if hu_raw is None:
-                    print("nothing adopted yet; pick a variant first")
-                    continue
-                if (sid and not args.force
-                        and rev["segments"].get(sid, {}).get("status")
-                        in ("reviewed", "flagged")):
-                    print(f"{sid} is {st}; editing it needs --force")
-                    continue
+        elif key in ("n", "s"):
+            step(+1)
+        elif key == "p":
+            step(-1)
+        elif key == "f" or key.startswith("f "):
+            if not has_hu(data, idx):
+                print("nothing adopted yet; pick a variant first")
+                continue
+            note = rest
+            if not note:
+                entry = rev["segments"].get(sid, {})
+                initial = (entry.get("note", "")
+                           if entry.get("status") == "flagged" else "")
+                note = read_line("note: ", initial=initial) or ""
+            entry = rev["segments"].setdefault(sid, {})
+            entry.update(status="flagged", note=note, ts=now())
+            step(+1)
+        elif key == "u":
+            if sid in rev["segments"]:
+                rev["segments"].pop(sid, None)
+                print(f"{sid}: status cleared")
+            else:
+                print(f"{sid}: no review status")
+        elif key == "g" or key.startswith("g "):
+            target = rest.strip() if key.startswith("g ") else ""
+            if not target:
+                target = read_line("segment id (05:003, or 003 for this "
+                                   "chapter): ") or ""
+            sid2 = normalize_segment_id(target, name) if target else None
+            if sid2 in by_sid:
+                i = by_sid[sid2]
+            else:
+                ids = [sid0 for ch, _ix, sid0 in entries
+                       if ch == name]
+                if ids:
+                    print(f"unknown segment {target!r}; this chapter has "
+                          f"{ids[0]} … {ids[-1]}")
+                else:
+                    print(f"unknown segment {target!r}")
+        elif key in ("r", " "):
+            reload_hu(data)
+            warn_mismatch(data)
+            print("(reloaded)")
+        elif key == "e":
+            if not has_hu(data, idx):
+                print("nothing adopted yet; pick a variant first")
+            elif (not args.force
+                  and st in ("reviewed", "flagged")):
+                print(f"{sid} is {st}; editing it needs --force")
+            else:
                 editor = os.environ.get("EDITOR") or "vi"
                 import tempfile
                 with tempfile.NamedTemporaryFile(
                         "w+", suffix=".md", delete=False,
                         encoding="utf-8") as fh:
-                    fh.write(hu_raw[i] + "\n")
+                    fh.write(data["hu_raw"][idx] + "\n")
                     tmp = fh.name
                 try:
                     subprocess.call([editor, tmp])
@@ -1412,99 +1320,149 @@ def cmd_compare(args):
                     os.unlink(tmp)
                 if not new:
                     print("empty block; ignored")
-                    continue
-                if re.search(r"\n\s*\n", new):
+                elif re.search(r"\n\s*\n", new):
                     print("the block must stay one block (blank line found); "
                           "ignored")
-                    continue
-                undo.append((name, i, hu_raw[i]))
-                hu_raw[i] = new
-                write_blocks(hu_path, hu_raw + hu_defs)
-                hu_blocks = chapter_blocks(hu_path)
-                hu_mtime = hu_path.stat().st_mtime_ns
-                touched.add(name)
-                if sid:
+                else:
+                    old = data["hu_raw"][idx]
+                    entry = rev["segments"].get(sid)
+                    prev_picked = entry.get("picked") if entry else None
+                    undo.append((name, idx, old, prev_picked))
+                    data["hu_raw"][idx] = new
+                    write_hu(data)
+                    touched.add(name)
                     entry = rev["segments"].setdefault(sid, {})
                     entry["picked"] = "edit"
                     entry["ts"] = now()
-                    save_review(rev)
-                print("block updated")
-            elif key == "u":
-                if not undo:
-                    print("nothing to undo")
-                    continue
-                u_name, u_idx, old = undo.pop()
+                    print("block updated")
+        elif key == "z":
+            if not undo:
+                print("nothing to undo")
+            else:
+                u_name, u_idx, old, prev_picked = undo.pop()
                 p = HU / f"{u_name}.md"
+                if not p.exists():
+                    print("cannot undo: translation file is gone")
+                    continue
                 blocks, defs = split_defs(raw_blocks(p))
                 if u_idx >= len(blocks):
                     print("cannot undo: block is gone")
                     continue
                 blocks[u_idx] = old
                 write_blocks(p, blocks + defs)
-                touched.add(u_name)
+                if u_name in cache:
+                    reload_hu(cache[u_name])
                 u_segs = segdata["chapters"][u_name]["segments"]
                 if u_idx < len(u_segs):
-                    entry = rev["segments"].get(u_segs[u_idx]["id"])
-                    if entry:
-                        entry.pop("picked", None)
-                        save_review(rev)
+                    u_sid = u_segs[u_idx]["id"]
+                    entry = rev["segments"].get(u_sid)
+                    if entry is not None:
+                        if prev_picked is None:
+                            entry.pop("picked", None)
+                        else:
+                            entry["picked"] = prev_picked
+                        if not entry:
+                            rev["segments"].pop(u_sid, None)
                 print(f"undid {u_name} block {u_idx + 1}")
-                if u_name == name:
-                    hu_raw = blocks
-                    hu_blocks = chapter_blocks(p)
-                    hu_mtime = p.stat().st_mtime_ns
-            elif key == "N":
-                def pending(j):
-                    return (j < len(segs)
-                            and rev["segments"].get(
-                                segs[j]["id"], {}).get("status",
-                                                       "drafted") != "reviewed")
-                nxt = next((j for j in range(i + 1, n) if pending(j)),
-                           None)
-                if nxt is None:
-                    nxt = next((j for j in range(0, i) if pending(j)),
-                               None)
-                if nxt is None:
-                    print("(no flagged or unreviewed block left)")
-                else:
-                    i = nxt
-            elif key == "P":
-                def pending(j):
-                    return (j < len(segs)
-                            and rev["segments"].get(
-                                segs[j]["id"], {}).get("status",
-                                                       "drafted") != "reviewed")
-                nxt = next((j for j in range(i - 1, -1, -1) if pending(j)),
-                           None)
-                if nxt is None:
-                    nxt = next((j for j in range(n - 1, i, -1)
-                                if pending(j)), None)
-                if nxt is None:
-                    print("(no flagged or unreviewed block left)")
-                else:
-                    i = nxt
-            elif key == "f":
-                if not sid:
-                    print("no segment on this block")
-                    continue
-                note = rest
-                if not note:
-                    entry = rev["segments"].get(sid, {})
-                    initial = (entry.get("note", "")
-                               if entry.get("status") == "flagged" else "")
-                    note = read_line("note: ", initial=initial) or ""
-                rev["segments"][sid] = {
-                    "status": "flagged", "note": note, "ts": now()}
-                rev["cursor"] = sid
-                save_review(rev)
-                step(+1)
+        elif key == "v":
+            if not data["slots"]:
+                print("(no draft variants for this chapter)")
+            elif len(data["slots"]) > MAX_COLUMNS:
+                labels = ", ".join(s["label"] for s in data["slots"])
+                print(f"({len(data['slots'])} variants available, max "
+                      f"{MAX_COLUMNS}: {labels}; pass up to "
+                      f"{MAX_COLUMNS} model names)")
             else:
+                show_variants = not show_variants
+                print("(variants shown)" if show_variants
+                      else "(variants hidden)")
+        elif key.isdigit():
+            idx_pick = int(key)
+            if not show_variants:
+                print("variants are hidden; press v to show them")
+            elif len(data["slots"]) > MAX_COLUMNS:
+                print("too many variants to pick from")
+            elif not (1 <= idx_pick <= len(data["slots"])):
                 print("unknown key")
+            else:
+                slot = data["slots"][idx_pick - 1]
+                if not ref_guard(slot):
+                    pass
+                elif not slot["present"]:
+                    print(f"{idx_pick} is an empty column for {name} "
+                          f"({slot['label']})")
+                elif (slot["raw"] is None
+                      or idx >= len(slot["raw"])):
+                    print(f"block {idx + 1} missing in {slot['label']}")
+                elif (not args.force
+                      and st in ("reviewed", "flagged")):
+                    print(f"{sid} is {st}; picking would overwrite it "
+                          f"(use --force)")
+                else:
+                    if data["hu_raw"] is None:
+                        if not confirm(f"create {HU.name}/{name}.md "
+                                       f"from {slot['label']}?"):
+                            continue
+                        HU.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(slot["path"], data["hu_path"])
+                        rev.setdefault("chapters", {})[name] = {
+                            "model": slot["model"],
+                            "version": slot["version"],
+                            "adopted": now(),
+                            "merged_with": [
+                                v["label"] for v in data["slots"]
+                                if v["present"]
+                                and v["dir"] != slot["dir"]]}
+                        save_review(rev)
+                        reload_hu(data)
+                        touched.add(name)
+                    if not has_hu(data, idx):
+                        print(f"block {idx + 1} missing in {name}")
+                        continue
+                    new = slot["raw"][idx]
+                    if data["hu_raw"][idx] == new:
+                        print(f"block {idx + 1} already equals {idx_pick}")
+                        continue
+                    old = data["hu_raw"][idx]
+                    entry = rev["segments"].get(sid)
+                    prev_picked = entry.get("picked") if entry else None
+                    undo.append((name, idx, old, prev_picked))
+                    data["hu_raw"][idx] = new
+                    write_hu(data)
+                    touched.add(name)
+                    entry = rev["segments"].setdefault(sid, {})
+                    entry["picked"] = slot["label"]
+                    print(f"block {idx + 1} ← {idx_pick} ({slot['label']})")
+        elif key == "[":
+            jump_chapter(-1)
+        elif key == "]":
+            jump_chapter(+1)
+        elif key == "F":
+            nxt = seek(+1, lambda sid2: status_of(sid2) == "flagged")
+            if nxt is None:
+                print("(no flagged segments)")
+            else:
+                i = nxt
+        elif key == "N":
+            nxt = seek(+1, lambda sid2: status_of(sid2) != "reviewed")
+            if nxt is None:
+                print("(no flagged or unreviewed segments)")
+            else:
+                i = nxt
+        elif key == "P":
+            nxt = seek(-1, lambda sid2: status_of(sid2) != "reviewed")
+            if nxt is None:
+                print("(no flagged or unreviewed segments)")
+            else:
+                i = nxt
+        elif key == "?":
+            print(REVIEW_HELP)
+        else:
+            print("unknown key")
 
-    for name in sorted(touched):
-        ok, msg = check_chapter(EN / f"{name}.md", HU / f"{name}.md")
-        print(("✓ " if ok else "✗ ") + name
-              + ("" if ok else f": {msg}"))
+        if 0 <= i < total:
+            rev["cursor"] = entries[i][2]
+        save_review(rev)
 
 
 # ---------------------------------------------------------------- adopt
@@ -3089,28 +3047,25 @@ def main():
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("review")
-    p.add_argument("chapters", nargs="*")
+    p.add_argument("items", nargs="*", metavar="VARIANT|CHAPTER",
+                   help="draft models/dirs in column order, then chapters; "
+                        "with no variants, find every available draft")
+    p.add_argument("--version", default="p1")
     p.add_argument("--status", action="store_true")
     p.add_argument("--done", metavar="ID")
     p.add_argument("--flag", metavar="ID")
     p.add_argument("--note", metavar="TEXT", default="")
     p.add_argument("--reset", metavar="ID")
     p.add_argument("--start", metavar="ID")
-    p.set_defaults(func=cmd_review)
-
-    p = sub.add_parser("compare")
-    p.add_argument("items", nargs="*", metavar="VARIANT|CHAPTER",
-                   help="draft models/dirs in column order, then chapters; "
-                        "with no variants, compare every available draft")
-    p.add_argument("--version", default="p1")
-    p.add_argument("--static", action="store_true")
+    p.add_argument("--static", action="store_true",
+                   help="print the blocks and variants without editing")
     p.add_argument("--merge", "-y", action="store_true",
                    help="do not ask before the first write to src/hu")
     p.add_argument("--force", action="store_true",
                    help="allow picking/editing reviewed segments")
     p.add_argument("--allow-ref", action="store_true",
                    help="allow picking from an imported translation")
-    p.set_defaults(func=cmd_compare)
+    p.set_defaults(func=cmd_review)
 
     p = sub.add_parser("adopt")
     p.add_argument("model")

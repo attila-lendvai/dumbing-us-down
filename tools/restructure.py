@@ -6,7 +6,7 @@ but segmented the way the website (or the translator's editor) segmented it:
 extra deck lines, block quote markup, paragraphs split or merged. This script
 applies an explicit block map (refs/<translator>/<slug>/align/<chapter>.json)
 and writes the result to drafts/ref__<variant>--<version>/<chapter>.md, which
-`book check`, `compare`, `review` and `adopt` then treat like any draft.
+`book check`, `review` and `adopt` then treat like any draft.
 
 The map is checked for completeness and coverage, and the output is compared
 block by block with the mapped import text, so a mistake in the map fails
