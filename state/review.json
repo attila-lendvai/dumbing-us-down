@@ -1,5 +1,5 @@
 {
- "cursor": "07:008",
+ "cursor": "07:022",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -591,6 +591,63 @@
   "07:008": {
    "status": "reviewed",
    "ts": "2026-12-23T22:15:14"
+  },
+  "07:009": {
+   "status": "reviewed",
+   "ts": "2026-12-24T21:37:08"
+  },
+  "07:010": {
+   "status": "reviewed",
+   "ts": "2026-12-24T21:39:32"
+  },
+  "07:011": {
+   "status": "reviewed",
+   "ts": "2026-12-24T21:44:37"
+  },
+  "07:012": {
+   "status": "reviewed",
+   "ts": "2026-12-24T21:44:39"
+  },
+  "07:013": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-24T21:53:07"
+  },
+  "07:014": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-24T21:59:38"
+  },
+  "07:015": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-24T22:09:37"
+  },
+  "07:016": {
+   "status": "reviewed",
+   "ts": "2026-12-24T22:17:01"
+  },
+  "07:017": {
+   "status": "reviewed",
+   "ts": "2026-12-24T22:22:43"
+  },
+  "07:018": {
+   "picked": "opencode/deepseek-v4.1-flash-free p3",
+   "status": "reviewed",
+   "ts": "2026-12-24T22:29:33"
+  },
+  "07:019": {
+   "picked": "opencode/deepseek-v4.1-flash-free p3",
+   "status": "reviewed",
+   "ts": "2026-12-24T22:39:23"
+  },
+  "07:020": {
+   "status": "reviewed",
+   "ts": "2026-12-24T22:42:15"
+  },
+  "07:021": {
+   "status": "reviewed",
+   "ts": "2026-12-24T22:42:16"
   }
  },
  "chapters": {
