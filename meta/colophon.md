@@ -2,9 +2,10 @@
 
 Ez a könyv John Taylor Gatto *Dumbing Us Down* című művének magyar fordítása.
 
-A fordító: Lendvai Attila.
+Fordította: Lendvai Attila.
 
-A fordítás forrása és a hibajelentés helye:
+Hibajelentés vagy valamilyen javítás közlése itt lehetséges:
 <https://github.com/attila-lendvai/dumbing-us-down>
+<https://codeberg.org/attila.lendvai/dumbing-us-down>
 
 Ez az elektronikus kiadás a `{{VERSION}}` jelű változatból készült.
