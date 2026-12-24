@@ -39,6 +39,8 @@ OUT = ROOT / "out"
 SEGMENTS = STATE / "segments.json"
 REVIEW = STATE / "review.json"
 EPUB_BASENAME = "dumbing-us-down-gatto-hu"
+# Extracted from the source, but not part of the published book.
+EXCLUDED_CHAPTERS = {"17-bm03"}
 
 PANDOC = shutil.which("pandoc") or str(ROOT / "tools" / "bin" / "pandoc")
 
@@ -1496,11 +1498,11 @@ def cmd_adopt(args):
 
 # ---------------------------------------------------------------- build
 
-def unreviewed_segments(segdata, rev):
-    """Return (unreviewed, total) over every indexed segment."""
+def unreviewed_segments(segdata, rev, names=None):
+    """Return (unreviewed, total) over selected indexed segments."""
     total = unreviewed = 0
-    for ch in segdata["chapters"].values():
-        for seg in ch["segments"]:
+    for name in (segdata["chapters"] if names is None else names):
+        for seg in segdata["chapters"][name]["segments"]:
             total += 1
             if rev["segments"].get(seg["id"], {}).get("status") != "reviewed":
                 unreviewed += 1
@@ -1868,7 +1870,8 @@ def build_bilingual(chapters, sources, out, layout, order, rev=None,
 def cmd_build(args):
     version, epoch, date = resolve_build_identity(args.tag)
     segdata = load_segments()
-    chapters = sorted(segdata["chapters"])
+    chapters = sorted(n for n in segdata["chapters"]
+                      if n not in EXCLUDED_CHAPTERS)
     fill_dir = None
     sources = {}
     from_drafts = []
@@ -1903,7 +1906,7 @@ def cmd_build(args):
     if not meta.exists():
         die("meta/meta.yaml missing")
     rev = load_review()
-    unreviewed, total = unreviewed_segments(segdata, rev)
+    unreviewed, total = unreviewed_segments(segdata, rev, chapters)
     # A fill build mixes in text that was never adopted, so it is a preview
     # even when the review state happens to cover every segment.
     if from_drafts:
