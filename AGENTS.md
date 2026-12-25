@@ -63,7 +63,7 @@ make refs-check                   # verify import hashes and provenance
 make context                      # show the frozen translation context
 make context-check                # fail if a draft was made under another context
 make lint [MODEL=...] [CH=...]    # footnote sources, doubled articles, placeholders;
-                                  # all drafts unless MODEL= is given
+                                  # all drafts and src/hu unless MODEL= is given
 ```
 
 `tools/book` subcommands: `extract`, `reindex`, `check`, `status`, `review`,

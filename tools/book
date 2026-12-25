@@ -2905,7 +2905,7 @@ def lint_punctuation(text, skip=False):
     em = []
     for n, line in enumerate(lines, 1):
         stripped = line.lstrip()
-        if stripped.startswith("#") or stripped.startswith("\u2014 "):
+        if stripped.startswith("#") or stripped.startswith("\u2014"):
             continue  # heading or attribution dash, both correct
         if "\u2014" in line:
             em.append(n)
@@ -2996,13 +2996,40 @@ def lint_chapter(path, text, sidecar, seen_labels):
     return issues
 
 
+def adopted_sidecar(name):
+    """Sidecar for an adopted src/hu chapter, from its recorded draft."""
+    meta = load_review().get("chapters", {}).get(name, {})
+    ref = meta.get("model")
+    if ref:
+        p = Path(ref)
+        if not p.is_absolute():
+            p = ROOT / p
+        d = p if p.is_dir() else draft_dir(ref, meta.get("version", "p1"))
+        if not d.is_dir():
+            cands = sorted(x for x in DRAFTS.glob(f"{sanitize_model(ref)}--*")
+                           if x.is_dir())
+            d = cands[0] if len(cands) == 1 else None
+        if d:
+            sidecar = d / f"{name}.md.glossary"
+            if sidecar.is_file():
+                return sidecar
+    return HU / f"{name}.md.glossary"
+
+
 def cmd_lint(args):
-    dirs = ([resolve_draft_dir(args.model, args.version)]
-            if args.model else context_dir_names())
-    if not dirs:
+    if args.model:
+        dirs = [resolve_draft_dir(args.model, args.version)]
+        lint_hu = False
+    else:
+        dirs = context_dir_names()
+        lint_hu = True
+    if not dirs and not lint_hu:
         die("no drafts to lint")
     failed = 0
-    for d in dirs:
+    targets = [(d, d.name) for d in dirs]
+    if lint_hu:
+        targets.append((HU, "src/hu"))
+    for d, label in targets:
         names = sorted(p.stem for p in d.glob("*.md"))
         if args.chapters:
             wanted = set(resolve_chapters(load_segments(), args.chapters))
@@ -3010,15 +3037,17 @@ def cmd_lint(args):
         seen = {}
         for name in names:
             path = d / f"{name}.md"
+            sidecar = (adopted_sidecar(name) if d == HU
+                       else path.with_name(path.name + ".glossary"))
             issues = lint_chapter(path, path.read_text(encoding="utf-8"),
-                                  path.with_name(path.name + ".glossary"), seen)
+                                  sidecar, seen)
             if issues:
                 failed += 1
-                print(f"FAIL {d.name}/{name}")
+                print(f"FAIL {label}/{name}")
                 for issue in issues:
                     print(f"  - {issue}")
             else:
-                print(f"ok   {d.name}/{name}")
+                print(f"ok   {label}/{name}")
     if failed:
         die(f"{failed} chapter(s) with lint errors")
 
@@ -3101,7 +3130,8 @@ def main():
                         "passes the pushed tag")
     p.set_defaults(func=cmd_build)
 
-    p = sub.add_parser("lint", help="check drafts for structural slips")
+    p = sub.add_parser("lint",
+                       help="check drafts (and src/hu) for structural slips")
     p.add_argument("chapters", nargs="*")
     p.add_argument("--model")
     p.add_argument("--version", default="p1")
