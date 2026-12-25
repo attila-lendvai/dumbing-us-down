@@ -103,4 +103,4 @@ context-check:
 	./tools/book context --strict
 
 lint:
-	./tools/book lint --model $(MODEL) --version $(VERSION) $(CH)
+	./tools/book lint $(if $(filter command line environment,$(origin MODEL)),--model $(MODEL) --version $(VERSION)) $(CH)
