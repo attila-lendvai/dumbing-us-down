@@ -32,7 +32,7 @@ help:
 	@echo "                          overwrites reviewed blocks, STATIC=1 prints"
 	@echo "make scan                 consistency report -> state/scan.md"
 	@echo "make epub                 build Hungarian + bilingual EPUBs"
-	@echo "                          -draft if unreviewed, -preview if filled"
+	@echo "                          -draft if unreviewed, -piszkozat if filled"
 	@echo "                          FILL= disables filling; LAYOUT=columns"
 	@echo "                          for side-by-side blocks; BOOK_TAG=..."
 	@echo "                          overrides the version metadata"

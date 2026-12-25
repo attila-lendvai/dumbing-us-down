@@ -38,7 +38,7 @@ META = ROOT / "meta"
 OUT = ROOT / "out"
 SEGMENTS = STATE / "segments.json"
 REVIEW = STATE / "review.json"
-EPUB_BASENAME = "dumbing-us-down-gatto-hu"
+EPUB_BASENAME = "elbutitasunk-dumbing-us-down-gatto"
 # Extracted from the source, but not part of the published book.
 EXCLUDED_CHAPTERS = {"17-bm03"}
 
@@ -193,6 +193,19 @@ def save_review(data):
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n",
                    encoding="utf-8")
     tmp.replace(REVIEW)
+
+
+def entry_reviewed(entry):
+    return (entry or {}).get("status") == "reviewed"
+
+
+def entry_flagged(entry):
+    return bool(((entry or {}).get("note") or "").strip())
+
+
+def drop_if_empty(rev, sid):
+    if sid in rev["segments"] and not rev["segments"][sid]:
+        rev["segments"].pop(sid)
 
 
 def chapter_list(segdata):
@@ -616,7 +629,7 @@ def cmd_status(args):
         reviewed = sum(1 for i in ids
                        if rev["segments"].get(i, {}).get("status") == "reviewed")
         flagged = sum(1 for i in ids
-                      if rev["segments"].get(i, {}).get("status") == "flagged")
+                      if entry_flagged(rev["segments"].get(i)))
         exists = (HU / f"{name}.md").exists()
         state = ("reviewed" if reviewed == n and n else
                  "reviewing" if reviewed else
@@ -664,8 +677,8 @@ REVIEW_HELP = """\
   n / → / ↓    next (no status change)
   p / ← / ↑    previous
   s            skip (same as next)
-  f            flag with a note, next
-  u            clear this segment's review status
+  f            add/edit the note (empty clears it), no review change
+  u            clear this segment's review status (note kept)
   g            go to a segment id (05:003, 5:3, or 003 for this chapter)
   e            edit the current block in $EDITOR
   z            undo the last content change
@@ -673,9 +686,9 @@ REVIEW_HELP = """\
   1-4          pick the numbered variant for this block
   SPACE / r    re-read the chapter from disk (happens automatically on change)
   [ / ]        previous / next chapter
-  F            jump to the next flagged segment
-  N            jump to the next flagged or unreviewed segment
-  P            jump to the previous flagged or unreviewed segment
+  F            jump to the next flagged (noted) segment
+  N            jump to the next unreviewed segment
+  P            jump to the previous unreviewed segment
   ?            this help
   q            quit (saves the cursor)
 """
@@ -940,11 +953,9 @@ def cmd_review(args):
         units = build_units(segdata, rev, chapters)
         n = len(units)
         done = sum(1 for u in units
-                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
-                   == "reviewed")
+                   if entry_reviewed(rev["segments"].get(u["seg"]["id"])))
         flagged = [u["seg"]["id"] for u in units
-                   if rev["segments"].get(u["seg"]["id"], {}).get("status")
-                   == "flagged"]
+                   if entry_flagged(rev["segments"].get(u["seg"]["id"]))]
         adopted = len({u["chapter"] for u in units})
         print(f"{done}/{n} segments reviewed "
               f"({adopted} adopted chapter(s))")
@@ -954,14 +965,21 @@ def cmd_review(args):
 
     if args.done or args.flag or args.reset:
         sid = args.done or args.flag or args.reset
-        entry = rev["segments"].setdefault(sid, {})
         if args.done:
-            entry.pop("note", None)
+            entry = rev["segments"].setdefault(sid, {})
             entry.update(status="reviewed", ts=now())
             msg = "reviewed"
         elif args.flag:
-            entry.update(status="flagged", note=args.note, ts=now())
-            msg = "flagged"
+            note = args.note.strip()
+            entry = rev["segments"].setdefault(sid, {})
+            if note:
+                entry.update(note=note, note_ts=now())
+                msg = "flagged"
+            else:
+                entry.pop("note", None)
+                entry.pop("note_ts", None)
+                drop_if_empty(rev, sid)
+                msg = "note cleared"
         else:
             rev["segments"].pop(sid, None)
             msg = "cleared"
@@ -1054,7 +1072,19 @@ def cmd_review(args):
         return True
 
     def status_of(sid):
-        return rev["segments"].get(sid, {}).get("status", "drafted")
+        entry = rev["segments"].get(sid, {})
+        return "reviewed" if entry_reviewed(entry) else "drafted"
+
+    def protected_label(sid):
+        entry = rev["segments"].get(sid, {})
+        rv, fl = entry_reviewed(entry), entry_flagged(entry)
+        if rv and fl:
+            return "reviewed and flagged"
+        if rv:
+            return "reviewed"
+        if fl:
+            return "flagged"
+        return None
 
     def has_hu(data, idx):
         return data["hu_raw"] is not None and idx < len(data["hu_raw"])
@@ -1094,9 +1124,10 @@ def cmd_review(args):
                 mark = " · =" + ",".join(matches)
         print(f"\n{bold}{name} · {segdata_ch['title'][:60]}{reset}")
         meta = f"block {idx + 1}/{len(segdata_ch['segments'])} · {kind}"
-        status_color = (green if st == "reviewed" else
-                        red if st == "flagged" else yellow)
+        status_color = green if st == "reviewed" else yellow
         meta += f" · {sid} · {status_color}{st}{reset}"
+        if entry_flagged(entry):
+            meta += f" · {red}flagged{reset}"
         if picked:
             meta += f" · picked:{picked}"
         if mark:
@@ -1140,7 +1171,7 @@ def cmd_review(args):
                             else "[1] pick")
             print(f"{grey}{key_hint}  [e] edit  [z] undo edit  "
                   f"[Enter/d] done+next  [n]ext  [p]rev  [N]pending  "
-                  f"[P]prev pending  [u]ndo status  [f]lag  [g]oto  "
+                  f"[P]prev pending  [u]ndo status  [f]lag/note  [g]oto  "
                   f"[ ] chapter  [q]uit  [?]help{reset}", flush=True)
         return data
 
@@ -1255,7 +1286,6 @@ def cmd_review(args):
                 print("nothing adopted yet; pick a variant first")
             else:
                 entry = rev["segments"].setdefault(sid, {})
-                entry.pop("note", None)
                 entry.update(status="reviewed", ts=now())
                 step(+1)
         elif key in ("n", "s"):
@@ -1269,16 +1299,24 @@ def cmd_review(args):
             note = rest
             if not note:
                 entry = rev["segments"].get(sid, {})
-                initial = (entry.get("note", "")
-                           if entry.get("status") == "flagged" else "")
+                initial = entry.get("note", "") if entry_flagged(entry) else ""
                 note = read_line("note: ", initial=initial) or ""
+            note = note.strip()
             entry = rev["segments"].setdefault(sid, {})
-            entry.update(status="flagged", note=note, ts=now())
-            step(+1)
+            if note:
+                entry.update(note=note, note_ts=now())
+                print(f"{sid}: note saved")
+            else:
+                entry.pop("note", None)
+                entry.pop("note_ts", None)
+                drop_if_empty(rev, sid)
+                print(f"{sid}: note cleared")
         elif key == "u":
-            if sid in rev["segments"]:
-                rev["segments"].pop(sid, None)
-                print(f"{sid}: status cleared")
+            entry = rev["segments"].get(sid)
+            if entry and "status" in entry:
+                entry.pop("status", None)
+                drop_if_empty(rev, sid)
+                print(f"{sid}: review status cleared")
             else:
                 print(f"{sid}: no review status")
         elif key == "g" or key.startswith("g "):
@@ -1302,11 +1340,11 @@ def cmd_review(args):
             warn_mismatch(data)
             print("(reloaded)")
         elif key == "e":
+            label = protected_label(sid)
             if not has_hu(data, idx):
                 print("nothing adopted yet; pick a variant first")
-            elif (not args.force
-                  and st in ("reviewed", "flagged")):
-                print(f"{sid} is {st}; editing it needs --force")
+            elif not args.force and label:
+                print(f"{sid} is {label}; editing it needs --force")
             else:
                 editor = os.environ.get("EDITOR") or "vi"
                 import tempfile
@@ -1396,10 +1434,9 @@ def cmd_review(args):
                 elif (slot["raw"] is None
                       or idx >= len(slot["raw"])):
                     print(f"block {idx + 1} missing in {slot['label']}")
-                elif (not args.force
-                      and st in ("reviewed", "flagged")):
-                    print(f"{sid} is {st}; picking would overwrite it "
-                          f"(use --force)")
+                elif not args.force and protected_label(sid):
+                    print(f"{sid} is {protected_label(sid)}; picking would "
+                          f"overwrite it (use --force)")
                 else:
                     if data["hu_raw"] is None:
                         if not confirm(f"create {HU.name}/{name}.md "
@@ -1440,7 +1477,8 @@ def cmd_review(args):
         elif key == "]":
             jump_chapter(+1)
         elif key == "F":
-            nxt = seek(+1, lambda sid2: status_of(sid2) == "flagged")
+            nxt = seek(+1, lambda sid2: entry_flagged(
+                rev["segments"].get(sid2)))
             if nxt is None:
                 print("(no flagged segments)")
             else:
@@ -1448,13 +1486,13 @@ def cmd_review(args):
         elif key == "N":
             nxt = seek(+1, lambda sid2: status_of(sid2) != "reviewed")
             if nxt is None:
-                print("(no flagged or unreviewed segments)")
+                print("(no unreviewed segments)")
             else:
                 i = nxt
         elif key == "P":
             nxt = seek(-1, lambda sid2: status_of(sid2) != "reviewed")
             if nxt is None:
-                print("(no flagged or unreviewed segments)")
+                print("(no unreviewed segments)")
             else:
                 i = nxt
         elif key == "?":
@@ -1483,8 +1521,8 @@ def cmd_adopt(args):
             continue
         ids = [s["id"] for s in segdata["chapters"][name]["segments"]]
         touched = [i for i in ids
-                   if rev["segments"].get(i, {}).get("status")
-                   in ("reviewed", "flagged")]
+                   if entry_reviewed(rev["segments"].get(i))
+                   or entry_flagged(rev["segments"].get(i))]
         if touched and not args.force:
             warn(f"{name}: {len(touched)} reviewed/flagged segment(s); "
                  f"refusing (use --force to overwrite)")
@@ -1504,7 +1542,7 @@ def unreviewed_segments(segdata, rev, names=None):
     for name in (segdata["chapters"] if names is None else names):
         for seg in segdata["chapters"][name]["segments"]:
             total += 1
-            if rev["segments"].get(seg["id"], {}).get("status") != "reviewed":
+            if not entry_reviewed(rev["segments"].get(seg["id"])):
                 unreviewed += 1
     return unreviewed, total
 
@@ -1522,10 +1560,8 @@ def segment_id(name, i):
     return f"{name.split('-', 1)[0]}:{i:03d}"
 
 
-def review_class(status):
-    if status == "reviewed":
-        return None
-    return "flagged" if status == "flagged" else "unreviewed"
+def review_class(entry):
+    return None if entry_reviewed(entry) else "unreviewed"
 
 
 def prepend_glyph(block, glyph):
@@ -1554,17 +1590,16 @@ def note_block(note):
 
 
 def marked_block(block, entry):
-    """Wrap a top-level block in its review marker, except headings.
+    """Wrap an unreviewed top-level block in its marker, except headings.
 
     A class on a Header is copied onto the enclosing <section>, which would
-    mark the whole chapter, so headings stay plain.
+    mark the whole chapter, so headings stay plain. The monolingual edition
+    marks only unreviewed blocks; notes are rendered in the bilingual one.
     """
-    cls = review_class(entry.get("status"))
+    cls = review_class(entry)
     if not cls or block["t"] in ("Header", "HorizontalRule", "RawBlock"):
         return block
     blocks = [prepend_glyph(block, MARKS[cls])]
-    if cls == "flagged" and entry.get("note"):
-        blocks.append(note_block(entry["note"]))
     return ast_div(["mark-" + cls], blocks)
 
 
@@ -1611,8 +1646,9 @@ def pair_blocks(en, hu, order="en-hu", entries=None):
     first = "en" if order == "en-hu" else "hu"
     out = []
     for i, (e, h) in enumerate(zip(en, hu)):
-        entry = entries[i] if entries is not None else None
-        cls = review_class(entry.get("status")) if entry is not None else None
+        entry = entries[i] if entries is not None else {}
+        cls = review_class(entry) if entries is not None else None
+        flagged = entries is not None and entry_flagged(entry)
         if e["t"] == "Header" and h["t"] == "Header":
             # The Hungarian heading stays the real heading so the table of
             # contents and the split points stay Hungarian. Drop the id that
@@ -1631,12 +1667,22 @@ def pair_blocks(en, hu, order="en-hu", entries=None):
             classes = ["pair", "figure-pair"]
             if cls:
                 classes.append("pair-" + cls)
+            if flagged:
+                classes.append("pair-flagged")
             out.append(ast_div(classes, [ast_div(["en"], [e], "en")]))
             continue
-        hblocks = [prepend_glyph(h, MARKS[cls]) if cls else h]
-        if cls == "flagged" and entry.get("note"):
+        hblocks = [h]
+        if flagged:
+            hblocks = [prepend_glyph(hblocks[0], MARKS["flagged"])]
+        if cls:
+            hblocks = [prepend_glyph(hblocks[0], MARKS[cls])]
+        if flagged:
             hblocks.append(note_block(entry["note"]))
-        classes = ["pair"] + (["pair-" + cls] if cls else [])
+        classes = ["pair"]
+        if cls:
+            classes.append("pair-" + cls)
+        if flagged:
+            classes.append("pair-flagged")
         if first == "en":
             cells = [ast_div(["en"], [e], "en"),
                      ast_div(["hu"], hblocks, "hu")]
@@ -1907,10 +1953,10 @@ def cmd_build(args):
         die("meta/meta.yaml missing")
     rev = load_review()
     unreviewed, total = unreviewed_segments(segdata, rev, chapters)
-    # A fill build mixes in text that was never adopted, so it is a preview
-    # even when the review state happens to cover every segment.
+    # A fill build mixes in text that was never adopted, so it is a
+    # piszkozat even when the review state happens to cover every segment.
     if from_drafts:
-        suffix = "-preview"
+        suffix = "-piszkozat"
     elif unreviewed:
         suffix = "-draft"
     else:
@@ -1926,7 +1972,7 @@ def cmd_build(args):
         warn(f"{unreviewed} of {total} segment(s) not reviewed; "
              f"building {out.name}")
     if fill_dir:
-        print(f"preview build: {len(chapters) - len(from_drafts)} chapter(s) "
+        print(f"piszkozat build: {len(chapters) - len(from_drafts)} chapter(s) "
               f"from src/hu, {len(from_drafts)} from {fill_dir}")
         if from_drafts:
             print("  drafts: " + ", ".join(from_drafts))
@@ -3026,6 +3072,9 @@ def cmd_lint(args):
     if not dirs and not lint_hu:
         die("no drafts to lint")
     failed = 0
+    color = sys.stdout.isatty()
+    red = "\033[31m" if color else ""
+    reset = "\033[0m" if color else ""
     targets = [(d, d.name) for d in dirs]
     if lint_hu:
         targets.append((HU, "src/hu"))
@@ -3043,7 +3092,7 @@ def cmd_lint(args):
                                   sidecar, seen)
             if issues:
                 failed += 1
-                print(f"FAIL {label}/{name}")
+                print(f"{red}FAIL{reset} {label}/{name}")
                 for issue in issues:
                     print(f"  - {issue}")
             else:
@@ -3094,7 +3143,7 @@ def main():
     p.add_argument("--merge", "-y", action="store_true",
                    help="do not ask before the first write to src/hu")
     p.add_argument("--force", action="store_true",
-                   help="allow picking/editing reviewed segments")
+                   help="allow picking/editing reviewed or flagged segments")
     p.add_argument("--allow-ref", action="store_true",
                    help="allow picking from an imported translation")
     p.set_defaults(func=cmd_review)
@@ -3109,11 +3158,11 @@ def main():
     p = sub.add_parser("build")
     p.add_argument("--fill", metavar="MODEL",
                    help="fill chapters missing from src/hu from MODEL's drafts "
-                        "and name the build -preview")
+                        "and name the build -piszkozat")
     p.add_argument("--version", default="p1")
     p.add_argument("--out", "-o", metavar="PATH",
                    help="output EPUB (default: "
-                        f"{EPUB_BASENAME}[-draft|-preview].epub); the "
+                        f"{EPUB_BASENAME}[-draft|-piszkozat].epub); the "
                         "bilingual file gets a -bilingual suffix")
     p.add_argument("--layout", choices=["stack", "columns"], default="stack",
                    help="bilingual layout (default: stack)")
@@ -3122,7 +3171,7 @@ def main():
     p.add_argument("--no-bilingual", action="store_true",
                    help="build only the Hungarian EPUB")
     p.add_argument("--no-mark", action="store_true",
-                   help="do not mark unreviewed or flagged segments")
+                   help="do not mark unreviewed or flagged segments or notes")
     p.add_argument("--tag", default=os.environ.get("BOOK_TAG") or None,
                    metavar="TAG",
                    help="version/tag for metadata and colophon (default: "

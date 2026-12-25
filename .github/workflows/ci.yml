@@ -33,11 +33,11 @@ jobs:
         run: |
           set -euo pipefail
           make epub
-          first="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          first="$(cd out && sha256sum elbutitasunk-dumbing-us-down-gatto*.epub | sort)"
           sleep 2
-          rm -f out/dumbing-us-down-gatto-hu*.epub
+          rm -f out/elbutitasunk-dumbing-us-down-gatto*.epub
           make epub
-          second="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          second="$(cd out && sha256sum elbutitasunk-dumbing-us-down-gatto*.epub | sort)"
           if [ "$first" != "$second" ]; then
             echo "::error::EPUB build is not reproducible"
             diff <(printf '%s\n' "$first") <(printf '%s\n' "$second") || true
@@ -49,6 +49,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: epub
-          path: out/dumbing-us-down-gatto-hu*.epub
+          path: out/elbutitasunk-dumbing-us-down-gatto*.epub
           if-no-files-found: error
           retention-days: 30

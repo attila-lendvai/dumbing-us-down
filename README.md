@@ -97,25 +97,27 @@ make review A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH
 make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
 make review                          # continue across adopted chapters
 make scan                            # glossary/consistency report
-make epub                            # Hungarian + bilingual EPUBs; -draft/-preview
+make epub                            # Hungarian + bilingual EPUBs; -draft/-piszkozat
 ```
 
 `make epub` writes two EPUBs: the Hungarian edition
-(`out/dumbing-us-down-gatto-hu.epub`) and a bilingual one
-(`out/dumbing-us-down-gatto-hu-bilingual.epub`) that shows every English block
+(`out/elbutitasunk-dumbing-us-down-gatto.epub`) and a bilingual one
+(`out/elbutitasunk-dumbing-us-down-gatto-bilingual.epub`) that shows every English block
 above its Hungarian translation. Both get a `-draft` suffix while any segment
-is unreviewed, and a `-preview` suffix while any chapter is still missing from
-`src/hu/`: those chapters come from `FILL`'s drafts (`MODEL` and `VERSION` by
-default), so a preview never has to wait for adoption and never modifies
-`src/hu/` or the review state. `FILL= make epub` disables filling and fails on
-missing chapters. `LAYOUT=columns make epub` puts each pair side by side
-instead of stacked; readers without flex support fall back to the stack.
+is unreviewed, and a `-piszkozat` suffix while any chapter is still missing
+from `src/hu/`: those chapters come from `FILL`'s drafts (`MODEL` and
+`VERSION` by default), so a fill build never has to wait for adoption and
+never modifies `src/hu/` or the review state. `FILL= make epub` disables
+filling and fails on missing chapters. `LAYOUT=columns make epub` puts each
+pair side by side instead of stacked; readers without flex support fall back
+to the stack.
 
-Draft and preview builds mark every segment whose `state/review.json` status
-is not `reviewed`: a black change bar and a `□` glyph for unreviewed blocks,
-`■` plus the flag note for flagged ones. On e-ink the glyph is the reliable
-cue when the reader ignores publisher CSS. `./tools/book build --no-mark`
-turns the markers off.
+Every build marks unreviewed blocks (status not `reviewed` in
+`state/review.json`) with a black change bar and a `□` glyph. The bilingual
+edition also marks flagged blocks (segments with a note) with `■` and renders
+the note under the Hungarian cell. Flags do not affect review completeness or
+the build suffix. On e-ink the glyph is the reliable cue when the reader
+ignores publisher CSS. `./tools/book build --no-mark` turns the markers off.
 
 `make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
 `6`, or full names.
@@ -165,23 +167,24 @@ prints the exact prompt without calling a model.
 - **Segment ids** look like `06:017` (chapter:block) and are derived from the
   frozen English side, so they never shift when you edit Hungarian text.
 - **Review state is a sidecar** (`state/review.json`), not markers in the
-  book: `reviewed`, `flagged` (with note), or absent (= drafted).
+  book: reviewed or absent (= drafted). A segment is flagged when it carries a
+  note; the note is an independent long-term annotation, not a review state.
 - **Drafts per model and prompt version** (`drafts/<model>--p1/`). Adoption
-  into `src/hu/` is explicit and refuses chapters with reviewed/flagged
+  into `src/hu/` is explicit and refuses chapters with reviewed or flagged
   segments.
 
 ```
 english.epub        source, never modified
 src/en/             extracted chapters — FROZEN, do not edit
 src/hu/             adopted translation; you edit this during review
-drafts/             per-model drafts (tracked; used for preview fills)
+drafts/             per-model drafts (tracked; used for piszkozat fills)
 refs/               imported published translations (source + derived text)
 meta/summaries.md   per-chapter summaries for continuity (context, not book text)
 src/images/         extracted images (gitignored)
 state/review.json   review progress (committed)
 meta/               plan.md, style.md, glossary.md, meta.yaml, prompt
 tools/              book (CLI), draft.sh, scan.sh
-out/dumbing-us-down-gatto-hu[-draft|-preview].epub  build output (gitignored)
+out/elbutitasunk-dumbing-us-down-gatto[-draft|-piszkozat].epub  build output (gitignored)
 ```
 
 ## Review
@@ -199,8 +202,8 @@ for a chapter that is not adopted yet.
 | `n` / `→` / `↓` | next without marking |
 | `p` / `←` / `↑` | previous |
 | `s` | skip (same as next) |
-| `f` | flag with a note, next |
-| `u` | clear this segment's review status |
+| `f` | add/edit the note (empty clears it), no review change, stays put |
+| `u` | clear this segment's review status (note kept) |
 | `g` | jump to a segment id (`05:003`, `5:3`, or `003` for this chapter) |
 | `e` | edit just this block in `$EDITOR` |
 | `z` | undo the last content change |
@@ -208,8 +211,8 @@ for a chapter that is not adopted yet.
 | `1`–`4` | pick the numbered variant for this block |
 | `SPACE` / `r` | re-read the chapter from disk (automatic when the file changes) |
 | `[` / `]` | previous / next chapter |
-| `F` | jump to the next flagged segment |
-| `N` / `P` | jump to the next / previous flagged or unreviewed segment |
+| `F` | jump to the next flagged (noted) segment |
+| `N` / `P` | jump to the next / previous unreviewed segment |
 | `?` | help |
 | `q` | quit (cursor is saved) |
 
@@ -220,8 +223,8 @@ flagged block needs `FORCE=1` (`--force`); `MERGE=1` (`--merge`) skips the
 first-write confirmation, and `ALLOW_REF=1` (`--allow-ref`) permits picking
 from an imported translation.
 
-Non-interactive: `book review --status`, `--done ID`, `--flag ID --note "note"`,
-`--reset ID`. `book review --static [variants…] [chapters…]` (or
+Non-interactive: `book review --status`, `--done ID`, `--flag ID --note "note"`
+(sets or clears the note only), `--reset ID` (clears the whole entry). `book review --static [variants…] [chapters…]` (or
 `STATIC=1 make review`) prints the blocks and variants without changing
 anything.
 
@@ -243,8 +246,8 @@ GitHub Actions runs two workflows:
 
 A release needs every chapter either adopted in `src/hu/` or present in the
 default model's drafts (all drafts are committed). Review may be incomplete:
-those builds carry `-draft`, and missing chapters produce `-preview`; both are
-published.
+those builds carry `-draft`, and missing chapters produce `-piszkozat`; both
+are published.
 
 The build embeds the release tag/version as OPF metadata (`schema:version`),
 sets the edition date from the tag, uses a fixed `dc:identifier` per edition,

@@ -71,11 +71,11 @@ jobs:
           set -euo pipefail
           rm -f out/*.epub out/*.epub.sha256
           make epub
-          first="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          first="$(cd out && sha256sum elbutitasunk-dumbing-us-down-gatto*.epub | sort)"
           sleep 2
-          rm -f out/dumbing-us-down-gatto-hu*.epub
+          rm -f out/elbutitasunk-dumbing-us-down-gatto*.epub
           make epub
-          second="$(cd out && sha256sum dumbing-us-down-gatto-hu*.epub | sort)"
+          second="$(cd out && sha256sum elbutitasunk-dumbing-us-down-gatto*.epub | sort)"
           if [ "$first" != "$second" ]; then
             echo "::error::EPUB build is not reproducible"
             diff <(printf '%s\n' "$first") <(printf '%s\n' "$second") || true
@@ -89,11 +89,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          editions=(dumbing-us-down-gatto-hu dumbing-us-down-gatto-hu-bilingual)
+          editions=(elbutitasunk-dumbing-us-down-gatto elbutitasunk-dumbing-us-down-gatto-bilingual)
           files=()
           for base in "${editions[@]}"; do
             picked=""
-            for suffix in "" "-draft" "-preview"; do
+            for suffix in "" "-draft" "-piszkozat"; do
               candidate="out/${base}${suffix}.epub"
               if [ -f "$candidate" ]; then
                 picked="$candidate"
@@ -114,7 +114,7 @@ jobs:
           names=()
           for f in "${files[@]}"; do
             case "$f" in
-              *-draft.epub|*-preview.epub) draft=1 ;;
+              *-draft.epub|*-piszkozat.epub) draft=1 ;;
             esac
             (cd out && sha256sum "$(basename "$f")" \
               > "$(basename "$f").sha256")

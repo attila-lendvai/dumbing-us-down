@@ -48,7 +48,7 @@ drafts/<model>--p1/       per-model drafts
 refs/<translator>/<text>/ imported published translations (source + derived)
 state/segments.json       generated segment index (regenerable)
 state/review.json         review status per segment (committed)
-out/dumbing-us-down-gatto-hu[-draft].epub  build output
+out/elbutitasunk-dumbing-us-down-gatto[-draft].epub  build output
 ```
 
 ## Workflow
@@ -68,10 +68,11 @@ source in the same session (see `meta/translate-prompt.md`). `tools/draft.sh`
 runs `book check` after each chapter and does one repair pass on mismatch.
 
 Review loop: `book review` shows the next unreviewed segment (EN + HU) and
-available draft variants: `Enter`/`d` = reviewed, `f` = flag with a note,
-`s` = skip, `v` = show/hide variants, `1`–`4` = pick a variant, `e` = edit
-the current block, `q` = quit. `book review --status` lists progress;
-`book status` gives per-chapter bars.
+available draft variants: `Enter`/`d` = reviewed, `f` = add/edit the note
+(no review change, stays on the block; empty clears it), `s` = skip,
+`v` = show/hide variants, `1`–`4` = pick a variant, `e` = edit the current
+block, `q` = quit. `book review --status` lists progress; `book status` gives
+per-chapter bars.
 
 ## Imported translations
 

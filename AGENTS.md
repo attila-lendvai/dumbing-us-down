@@ -34,10 +34,12 @@ drift. Commit finished work to `main`.
    They never shift because they are derived from the frozen English side, not
    from the Hungarian text.
 4. **Review state is a sidecar** (`state/review.json`), never markers inside
-   the markdown. Statuses: implicit `drafted` (no entry), `reviewed`,
-   `flagged` (with `note`). `cursor` remembers the last position.
+   the markdown. Status: implicit `drafted` (no entry) or `reviewed`. A
+   segment is flagged when it has a non-empty `note`; notes are an independent
+   long-term annotation and never affect review completeness. `cursor`
+   remembers the last position.
 5. **Never overwrite reviewed work.** `book adopt` refuses chapters that
-   contain `reviewed` segments unless `--force` is given.
+   contain `reviewed` or flagged segments unless `--force` is given.
 6. **Keep generated output out of git.** `.gitignore` covers `out/`,
    `src/images/`, `meta/cover-en.jpg`, `tools/cache/`, `state/segments.json`.
    Model drafts under `drafts/` are tracked so CI can fill chapters missing
@@ -86,14 +88,16 @@ Useful flags:
 
 - `book check --model opencode-go/gpt-6-luna --version p1 [chapter…]` — check drafts
 - `book review --status | --done ID | --flag ID --note "note" | --reset ID`
+  (`--flag` sets or clears only the note; `--reset` clears the whole entry)
 - `book review [A B …] [chapter…]` — the interactive review and variant UI:
   `d`/Enter marks reviewed, `e` edits the current block, `z` undoes a content
   change, `v` toggles variant columns, `1`–`4` picks a variant, `u` clears
-  review status. Picking creates a missing chapter after confirmation
-  (`--merge` skips it). With no models, every available model contributes one
-  draft; a chapter can show up to four variants. `--force` overwrites
-  reviewed/flagged blocks; `--allow-ref` permits picking from an imported
-  translation (refused by default).
+  review status (keeping any note), `f` adds/edits the note without changing
+  review status and without advancing (empty clears the note). Picking creates
+  a missing chapter after confirmation (`--merge` skips it). With no models,
+  every available model contributes one draft; a chapter can show up to four
+  variants. `--force` overwrites reviewed/flagged blocks; `--allow-ref`
+  permits picking from an imported translation (refused by default).
 - `book review --static [A B …] [chapter…]` — print everything, no paging or
   changes
 - `book adopt MODEL --version p3` — adopt a newer prompt version
@@ -170,22 +174,23 @@ legitimately as the book grows and never invalidate a chapter).
    draft per model; `v` toggles the variants and `1`–`4` pick one.
 4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
    are protected.
-5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f = flag
-   (note), u = clear status, s = skip, e = edit current block, z = undo
+5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f =
+   add/edit note (no review change, does not advance; empty clears it), u =
+   clear review status (note kept), s = skip, e = edit current block, z = undo
    content change, v = variants, 1–4 = pick, g = goto id, SPACE/r = reload
    from disk (also automatic when the file's mtime changes), [ ] = chapter,
-   F = next flagged, N/P = next/previous flagged or unreviewed, q = quit.
+   F = next flagged (noted), N/P = next/previous unreviewed, q = quit.
    The cursor persists between sessions.
 6. `make scan`, read `state/scan.md`, then flag/fix what matters.
 7. `make epub`; fix errors until `EPUBCheck: No errors or warnings detected`.
 
-`make epub` writes `out/dumbing-us-down-gatto-hu.epub` and, alongside it,
-`out/dumbing-us-down-gatto-hu-bilingual.epub` when every segment is reviewed;
-both get a `-draft` suffix while any segment is still unreviewed (flagged
-counts as unreviewed). The bilingual edition repeats every source block above
-its translation; `LAYOUT=columns` puts each pair side by side instead.
+`make epub` writes `out/elbutitasunk-dumbing-us-down-gatto.epub` and, alongside it,
+`out/elbutitasunk-dumbing-us-down-gatto-bilingual.epub` when every segment is reviewed;
+both get a `-draft` suffix while any segment is still unreviewed (flags/notes
+do not count as unreviewed). The bilingual edition repeats every source block
+above its translation; `LAYOUT=columns` puts each pair side by side instead.
 Chapters missing from `src/hu/` are filled from `FILL`'s drafts (`MODEL` and
-`VERSION` by default) and the build is named `-preview` instead, even if the
+`VERSION` by default) and the build is named `-piszkozat` instead, even if the
 review state covers every segment: a fill build contains text that was never
 adopted. `FILL= make epub` disables filling and fails on missing chapters.
 Both builds are read-only, and only a fully adopted, fully reviewed build is
@@ -203,7 +208,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   `git diff --exit-code -- src/en`, runs `make check`, builds both editions
   twice and verifies that their `.epub` sha256 sums match (`make epub`, filling
   from the committed drafts when needed), and uploads them as a workflow
-  artifact. The artifact may be `-draft` or `-preview`.
+  artifact. The artifact may be `-draft` or `-piszkozat`.
 - `.github/workflows/release.yml` (push of a signed `YYYY-MM-DD` tag) verifies
   the tag against the public key at <https://lendvai.name/attila.lendvai.aexpk>
   (checking the key fingerprint and running `git verify-tag`), repeats the
@@ -222,7 +227,7 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   is invoked through `java -jar`, which avoids broken distro wrappers.
 - All drafts are committed, so CI can fill chapters missing from `src/hu/`.
   Review may still be incomplete: the published files then carry `-draft`
-  (or `-preview` for a filled build). Keep the date tag in `Europe/Budapest`.
+  (or `-piszkozat` for a filled build). Keep the date tag in `Europe/Budapest`.
 
 ## Design/tool notes
 
@@ -270,8 +275,8 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   from `src/hu`; structure is checked for both, and `--out` selects the
   output. No staging directory is needed: the mixed paths are passed to
   pandoc directly and `--resource-path` still points at `src/hu`. The default
-  output is `out/dumbing-us-down-gatto-hu.epub` when every segment is
-  `reviewed`, otherwise `…-draft.epub`, or `…-preview.epub` when any chapter
+  output is `out/elbutitasunk-dumbing-us-down-gatto.epub` when every segment is
+  `reviewed`, otherwise `…-draft.epub`, or `…-piszkozat.epub` when any chapter
   came from drafts; an explicit `--out` bypasses that.
 - **Reproducible builds, metadata and colophon**: `meta/meta.yaml` and
   `meta/meta-bilingual.yaml` carry fixed `dc:identifier` UUIDs (one per
@@ -285,12 +290,12 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   `meta/colophon.md` is rendered with the version and appended as a generated
   chapter after the last chapter in both editions (once, unpaired, in the
   bilingual build); it has no segments and is not part of `book check`,
-  review state, unreviewed counts or the `-draft`/`-preview` suffix. CI and
+  review state, unreviewed counts or the `-draft`/`-piszkozat` suffix. CI and
   the release workflow build twice and compare `.epub` checksums.
 - **epubcheck is a hard gate**: `book build` exits non-zero if it reports
   errors (warnings are allowed).
 - **Bilingual edition**: every build also writes
-  `out/dumbing-us-down-gatto-hu-bilingual[-draft|-preview].epub`, made by
+  `out/elbutitasunk-dumbing-us-down-gatto-bilingual[-draft|-piszkozat].epub`, made by
   pairing the two ASTs block by block (the 1:1 structure makes this trivial)
   into `div.pair` wrappers with `lang="en"`/`lang="hu"`, written as pandoc
   JSON under `out/bilingual/` and then built with
@@ -315,13 +320,14 @@ not mix. `FORCE=1 make draft …` re-drafts existing files.
   from a pinned Google Fonts commit into the gitignored `tools/cache/fonts`
   (verified by sha256), or takes it from `FONT_DIR`. Only `make cover` needs
   it; `make epub` and CI read the committed JPEG and stay offline.
-- **Review markers**: every build whose review state is not complete wraps
-  each unreviewed or flagged top-level block. The Hungarian edition uses
-  `div.mark-unreviewed`/`div.mark-flagged` with a black change bar and a
-  `□`/`■` glyph; the bilingual edition adds
+- **Review markers**: the Hungarian edition wraps unreviewed top-level blocks
+  in `div.mark-unreviewed` with a black change bar and a `□` glyph; it never
+  renders flags or notes. The bilingual edition also adds
   `pair-unreviewed`/`pair-flagged` to `div.pair` and marks the `.hu` cell (the
   English cell already has its own rule, and the columns layout has a
-  divider). Flagged blocks also carry the note from `state/review.json`.
+  divider). Flagged blocks get a `■` glyph and carry the note from
+  `state/review.json` after the Hungarian cell; a block can be both
+  unreviewed and flagged.
   `meta/review.css` is passed after the base stylesheet; `--no-mark` disables
   the whole decoration. Headings are never marked: a class on a `Header`
   copies onto the enclosing `<section>` and would mark the whole chapter. The
