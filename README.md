@@ -208,7 +208,7 @@ for a chapter that is not adopted yet.
 | `e` | edit just this block in `$EDITOR` |
 | `z` | undo the last content change |
 | `v` | show or hide the draft variants |
-| `1`–`4` | pick the numbered variant for this block |
+| `1`–`9` | pick the numbered variant for this block |
 | `SPACE` / `r` | re-read the chapter from disk (automatic when the file changes) |
 | `[` / `]` | previous / next chapter |
 | `F` | jump to the next flagged (noted) segment |

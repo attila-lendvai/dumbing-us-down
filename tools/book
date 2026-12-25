@@ -683,7 +683,7 @@ REVIEW_HELP = """\
   e            edit the current block in $EDITOR
   z            undo the last content change
   v            show or hide the draft variants
-  1-4          pick the numbered variant for this block
+  1-9          pick the numbered variant for this block
   SPACE / r    re-read the chapter from disk (happens automatically on change)
   [ / ]        previous / next chapter
   F            jump to the next flagged (noted) segment
@@ -806,9 +806,6 @@ def normalize_segment_id(target, chapter):
 
 
 # ---------------------------------------------------------------- drafts
-
-MAX_COLUMNS = 4
-
 
 def raw_blocks(path):
     text = Path(path).read_text(encoding="utf-8")
@@ -990,8 +987,6 @@ def cmd_review(args):
         return
 
     if model_args:
-        if len(model_args) > MAX_COLUMNS:
-            die(f"at most {MAX_COLUMNS} variants can be shown at once")
         variants = [variant_from_dir(resolve_draft_dir(spec, args.version))
                     for spec in model_args]
         explicit_variants = True
@@ -1147,21 +1142,17 @@ def cmd_review(args):
             put(r_block(hu_blocks[idx]))
         slots = data["slots"]
         if show_variants and slots:
-            if len(slots) > MAX_COLUMNS:
-                print(f"  ({len(slots)} variants available; pass up to "
-                      f"{MAX_COLUMNS} model names)")
-            else:
-                for j, slot in enumerate(slots):
-                    print()
-                    color_code = palette[j % len(palette)]
-                    print(f"{color_code}{j + 1} {slot['label']}{reset}")
-                    if slot["present"]:
-                        cell = (r_block(slot["blocks"][idx])
-                                if slot["blocks"] is not None
-                                and idx < len(slot["blocks"]) else "(nincs)")
-                        put(cell)
-                    else:
-                        print("  (missing in this variant)")
+            for j, slot in enumerate(slots):
+                print()
+                color_code = palette[j % len(palette)]
+                print(f"{color_code}{j + 1} {slot['label']}{reset}")
+                if slot["present"]:
+                    cell = (r_block(slot["blocks"][idx])
+                            if slot["blocks"] is not None
+                            and idx < len(slot["blocks"]) else "(nincs)")
+                    put(cell)
+                else:
+                    print("  (missing in this variant)")
         if hints:
             print(f"\n[{index + 1}/{total}] {sid} · {st}"
                   + (f" · {entry.get('note')}" if entry.get("note") else ""))
@@ -1243,12 +1234,7 @@ def cmd_review(args):
     if args.static:
         for j in range(total):
             name = entries[j][0]
-            data = get_data(name)
-            if len(data["slots"]) > MAX_COLUMNS:
-                labels = ", ".join(s["label"] for s in data["slots"])
-                die(f"{name}: {len(data['slots'])} variants available "
-                    f"(max {MAX_COLUMNS}): {labels}\n"
-                    f"  pass up to {MAX_COLUMNS} model names in order")
+            get_data(name)
             render(j, hints=False)
         return
 
@@ -1407,11 +1393,6 @@ def cmd_review(args):
         elif key == "v":
             if not data["slots"]:
                 print("(no draft variants for this chapter)")
-            elif len(data["slots"]) > MAX_COLUMNS:
-                labels = ", ".join(s["label"] for s in data["slots"])
-                print(f"({len(data['slots'])} variants available, max "
-                      f"{MAX_COLUMNS}: {labels}; pass up to "
-                      f"{MAX_COLUMNS} model names)")
             else:
                 show_variants = not show_variants
                 print("(variants shown)" if show_variants
@@ -1420,8 +1401,6 @@ def cmd_review(args):
             idx_pick = int(key)
             if not show_variants:
                 print("variants are hidden; press v to show them")
-            elif len(data["slots"]) > MAX_COLUMNS:
-                print("too many variants to pick from")
             elif not (1 <= idx_pick <= len(data["slots"])):
                 print("unknown key")
             else:

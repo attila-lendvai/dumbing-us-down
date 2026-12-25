@@ -91,12 +91,12 @@ Useful flags:
   (`--flag` sets or clears only the note; `--reset` clears the whole entry)
 - `book review [A B …] [chapter…]` — the interactive review and variant UI:
   `d`/Enter marks reviewed, `e` edits the current block, `z` undoes a content
-  change, `v` toggles variant columns, `1`–`4` picks a variant, `u` clears
+  change, `v` toggles variant columns, `1`–`9` picks a variant, `u` clears
   review status (keeping any note), `f` adds/edits the note without changing
   review status and without advancing (empty clears the note). Picking creates
   a missing chapter after confirmation (`--merge` skips it). With no models,
-  every available model contributes one draft; a chapter can show up to four
-  variants. `--force` overwrites reviewed/flagged blocks; `--allow-ref`
+  every available model contributes one draft; all variants are shown.
+  `--force` overwrites reviewed/flagged blocks; `--allow-ref`
   permits picking from an imported translation (refused by default).
 - `book review --static [A B …] [chapter…]` — print everything, no paging or
   changes
@@ -171,13 +171,13 @@ legitimately as the book grows and never invalidate a chapter).
    The model does a draft pass and a self-revision pass, then `book check`
    runs; on structural mismatch `tools/draft.sh` does one repair session.
 3. `make review [A=<id> B=<id>] CH=<chapter>`; with no models it finds one
-   draft per model; `v` toggles the variants and `1`–`4` pick one.
+   draft per model; `v` toggles the variants and `1`–`9` pick one.
 4. `make adopt MODEL=<id>` (all) or `CH=<chapter>` (one). Reviewed chapters
    are protected.
 5. `make review` — d/Enter = reviewed, n/→ = next, p/← = previous, f =
    add/edit note (no review change, does not advance; empty clears it), u =
    clear review status (note kept), s = skip, e = edit current block, z = undo
-   content change, v = variants, 1–4 = pick, g = goto id, SPACE/r = reload
+   content change, v = variants, 1–9 = pick, g = goto id, SPACE/r = reload
    from disk (also automatic when the file's mtime changes), [ ] = chapter,
    F = next flagged (noted), N/P = next/previous unreviewed, q = quit.
    The cursor persists between sessions.

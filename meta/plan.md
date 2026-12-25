@@ -70,7 +70,7 @@ runs `book check` after each chapter and does one repair pass on mismatch.
 Review loop: `book review` shows the next unreviewed segment (EN + HU) and
 available draft variants: `Enter`/`d` = reviewed, `f` = add/edit the note
 (no review change, stays on the block; empty clears it), `s` = skip,
-`v` = show/hide variants, `1`–`4` = pick a variant, `e` = edit the current
+`v` = show/hide variants, `1`–`9` = pick a variant, `e` = edit the current
 block, `q` = quit. `book review --status` lists progress; `book status` gives
 per-chapter bars.
 
