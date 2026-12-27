@@ -80,38 +80,59 @@ context b22d133f: 7 draft dir(s), 77 chapter(s), 22 stale chapter(s)
 Ez a repo tartalmazza a fordításhoz és az EPUB összeállításához
 használt programokat, valamint magát a magyar fordítást is.
 
-A könyv struktúráját megtartjuk egészen a bekezdések szintjéig a
-fordításban is. Különböző programok segítik a fordítási folyamatot,
-amelyek megtalálhatóak ebben a git repo-ban. LLM-ek segítségével
-készült több gépi fordítás, amikből a `make review` folyamatban lehet
-választani, majd kézzel átszerkeszteni az szerkesztést igénylő
-mondatokat.
+- A könyv szerkezete bekezdés szintig 1:1 követi az eredetit; a
+  bekezdések azonosítói (`06:017`) a fagyott angol szövegből
+  származnak.
+- `src/en/` az eredeti, nem szerkesztjük; `src/hu/` a lektorált magyar
+  szöveg.
+- `drafts/` a modellek változatai, `refs/` a korábbi publikált
+  fordítások referenciaként; utóbbiak automatikusan nem kerülnek be a
+  könyvbe.
+- `state/review.json` tárolja a lektorálás állapotát és a
+  megjegyzéseket.
+- `make review` a lektoráló felület (`?` a súgó), `make epub` az
+  EPUB-okat építi, `make status` a haladást mutatja.
 
 A build folyamat eredményeképpen készül egy magyar, és egy kétnyelvű
-EPUB is, amelyben a tanulni vágyók, vagy a fordítást ellenörző olvasók
+EPUB is, amelyben a tanulni vágyók, vagy a fordítást ellenőrző olvasók
 egy helyen láthatják a két verziót. A kétnyelvű verzió tartalmazza a
-megjegyzeseimet azoknál a bekezdéseknél, ahol lehetne még javítani a
+megjegyzéseimet azoknál a bekezdéseknél, ahol lehetne még javítani a
 fordításon.
 
 A fordítás megpróbál hű tükre lenni az eredeti szövegnek. Azon a
 néhány helyen, ahol ez nem lehetséges, ott hagytam fordítói
-megjegyzést a lábjegyzetben, és éltem a fodítói szabadságommal is,
-hogy az eredeti szófordulat vagy metafóra hangulatát a magyar kultúra
+megjegyzést a lábjegyzetben, és éltem a fordítói szabadságommal is,
+hogy az eredeti szófordulat vagy metafora hangulatát a magyar kultúra
 kontextusában is értelmezhető képekkel helyettesítsem.
 
 Könyvtárak:
 
- - `drafts/`: itt vannak az LLM-ek által lefordított verziók (plusz
-   egy Mohári fordításnak az eredeti struktúrájához igazított
-   verziója). Ezekből lehet mazsolázni, egymással és az eredetivel
-   összehasonlítani a `make review` parancs segítségével.
+- `src/en/`: az eredeti angol szöveg (fagyott, nem szerkesztjük).
+- `src/hu/`: a lektorált magyar szöveg.
+- `drafts/`: az LLM-ek által fordított változatok (modell és
+  promptverzió szerint), valamint Mohári fordításának az eredeti
+  struktúrájához igazított változata. A `make review` segítségével
+  összehasonlíthatók.
+- `refs/`: korábbi, emberek által készített fordítások és források
+  referenciaként; automatikusan nem kerülnek be a könyvbe.
+- `meta/`: stílus, szójegyzék, fejezet-összefoglalók és kiadási
+  metaadatok.
+- `state/`: a lektorálás állapota (`review.json`).
+- `tools/`: a fordítást és a buildet segítő programok.
+- `out/`: a generált EPUB-ok.
 
- - `refs/`: az innen-onnan összegyűjtött, emberek által fordított
-   cikkek, források.
-
-Az paraméterek nélkül futtatott `make` kiírja a használati utasítást.
+A paraméterek nélkül futtatott `make` kiírja a használati utasítást.
 
 A `make epub` hozza létre a két EPUB-ot.
+
+
+## Szójegyzék és kontextus
+
+A `meta/glossary.md` kötelező minden gépi fordításra, a `meta/style.md` a
+stílust, a `meta/summaries.md` pedig a fejezetek közötti folytonosságot
+biztosítja. A `DRY_RUN=1 make draft ...` kiírja a modell pontos promptját
+anélkül, hogy bármit készítene. A `./tools/book terms coverage` listázza
+azokat a gyakori kifejezéseket, amelyek hiányoznak a szójegyzékből.
 
 
 ## Szükséges programok
