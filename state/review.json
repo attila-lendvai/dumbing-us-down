@@ -1,5 +1,5 @@
 {
- "cursor": "06:020",
+ "cursor": "02:002",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -104,12 +104,13 @@
   },
   "06:020": {
    "status": "reviewed",
-   "note": "utolso mondat",
-   "ts": "2026-11-28T16:35:18"
+   "note": "utolso mondat?",
+   "ts": "2026-12-25T11:56:22",
+   "note_ts": "2026-12-25T11:56:16"
   },
   "06:021": {
    "status": "reviewed",
-   "ts": "2026-11-28T16:35:22"
+   "ts": "2026-12-25T11:56:25"
   },
   "06:022": {
    "picked": "a",
@@ -647,6 +648,15 @@
   "07:021": {
    "status": "reviewed",
    "ts": "2026-12-24T22:42:16"
+  },
+  "06:042": {
+   "picked": "opencode-go/deepseek-v4-pro p3",
+   "status": "reviewed",
+   "ts": "2026-12-25T14:42:44"
+  },
+  "02:001": {
+   "status": "reviewed",
+   "ts": "2026-12-27T11:13:04"
   }
  },
  "chapters": {
