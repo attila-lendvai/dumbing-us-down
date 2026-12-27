@@ -8,15 +8,41 @@ használt programokat, valamint magát a fordítást is.
 
 # Státusz
 
-Az eredeti angol bedolgozva (17 fejezet, 513 szegmens). A szójegyzék
-nagyjából kész, és build-elhető az egészből egy piszkozat, aminek
-egyelőre a nagy része gépi fordítás.
+Az eredeti angol bedolgozva (17 fejezet, 513 bekezdés). A szójegyzék
+nagyjából kész, és build-elhető az egy piszkozat, aminek egyelőre egy
+része gépi fordítás.
 
-A kézi ellenőrzés és szerkesztés elkezdődött.
+A gép által fordított vagy problémás bekezdések jelölve vannak a
+végeredmény EPUB-ban is, és a fájl neve is mutatja, hogy az egyelőre
+csak piszkozat.
 
-A nem ellenőrzött vagy megjelölt bekezdések jelölve vannak a
-végeredmény EPUB-ban is (ez nem látszik minden olvasóval), és a fájl
-neve mutatja, hogy ez egyelőre piszkozat.
+A kézi ellenőrzés és szerkesztés itt tart:
+
+```
+$ make  status
+./tools/book status
+chapter                title                                    seg   rev  flag  state
+01-fm01                Praise for John Taylor Gatto and Dum      49    49     0  reviewed
+02-copyright           Copyright                                 16    16     0  reviewed
+03-dedication          Dedication                                 4     4     0  reviewed
+04-foreword            Foreword                                  28     4     0  reviewing
+05-preface             Preface                                   16    16     2  reviewed
+06-ch01                1 The Seven-Lesson Schoolteacher          57    42     3  reviewing
+07-ch02                2 The Psychopathic School                 51    21     1  reviewing
+08-ch03                3 The Green Monongahela                   52     0     0  —
+09-ch04                4 We Need Less School, Not More           83     0     0  —
+10-ch05                5 The Congregational Principle            49     0     0  —
+11-extra_bonus_chapter EXTRA BONUS CHAPTER                       31     0     0  —
+12-afterword           Afterword                                 27     0     0  —
+13-postscript01        Postscript 2005                            8     0     0  —
+14-postscript02        Postscript 2017                           12     0     0  —
+15-bm01                Also Available                             8     0     0  —
+16-bm02                ABOUT NEW SOCIETY PUBLISHERS              13     0     0  —
+17-bm03                A Guide to Responsible Digital Readi       9     0     0  —
+
+total 513 segments, 152 reviewed (29%), 6 flagged
+context b22d133f: 7 draft dir(s), 77 chapter(s), 22 stale chapter(s)
+```
 
 
 # Hol?
@@ -24,7 +50,9 @@ neve mutatja, hogy ez egyelőre piszkozat.
 Jelenleg a
 [GitHub-on](https://github.com/attila-lendvai/dumbing-us-down) lehet
 megtalálni a fordítás aktuális verzióját, és ott lehet javításokat
-vagy hibákat jelenteni hozzá (Pull Request vagy Issue formájában).
+vagy hibákat jelenteni hozzá (_Pull Request_ vagy _Issue_ formájában).
+
+Letöltés: [a release-eknél](releases/).
 
 
 # Ki?
@@ -34,16 +62,16 @@ Lendvai Attila vagyok, és több dolog inspirált meg erre a fordításra:
  - társadalmunk jólétéért való aggodalmam,
 
  - felszólalni a védtelen és kiszolgáltatott embertársaim védelmében,
-   aminek én is nagyon örültem volna, amikor még én is védtelen és
-   kiszolgáltatott gyerekkent vergődtem ebben az embertelen
+   aminek én is nagyon örültem volna, amikor még én magam is védtelen
+   és kiszolgáltatott gyerekként vergődtem ebben az embertelen
    rendszerben,
 
  - Gatto személye előtti tiszteletemből,
 
  - és végül, de nem utolsó sorban egykori gimnáziumi tanárom, Bakondi
-   Gábor tiszteletére, aki nagy bátorsággal és türelemmel hallgatja az
-   oktatáskritikámat, ami sajnos ritkán tudja méltó módon visszaadni
-   Gatto kifinomult szavait.
+   Gábor tiszteletére, aki néha borzongva ugyan, de nagy bátorsággal
+   és türelemmel hallgatja az oktatáskritikámat, ami sajnos ritkán
+   tudja méltó módon visszaadni Gatto kifinomult gondolatait.
 
 
 # Hogyan?
@@ -52,12 +80,14 @@ A könyv struktúráját megtartjuk egészen a bekezdések szintjéig a
 fordításban is. Különböző programok segítik a fordítási folyamatot,
 amelyek megtalálhatóak ebben a git repo-ban. LLM-ek segítségével
 készült több gépi fordítás, amikből a `make review` folyamatban lehet
-választani, majd kézzel átszerkeszteni az átszerkesztést igénylő
+választani, majd kézzel átszerkeszteni az szerkesztést igénylő
 mondatokat.
 
 A build folyamat eredményeképpen készül egy magyar, és egy kétnyelvű
 EPUB is, amelyben a tanulni vágyók, vagy a fordítást ellenörző olvasók
-egy helyen láthatják a két verziót.
+egy helyen láthatják a két verziót. A kétnyelvű verzió tartalmazza a
+megjegyzeseimet azoknál a bekezdéseknél, ahol lehetne még javítani a
+fordításon.
 
 A fordítás megpróbál hű tükre lenni az eredeti szövegnek. Azon a
 néhány helyen, ahol ez nem lehetséges, ott hagytam fordítói
@@ -68,59 +98,23 @@ kontextusában is értelmezhető képekkel helyettesítsem.
 Könyvtárak:
 
  - `drafts/`: itt vannak az LLM-ek által lefordított verziók (plusz
-   egy Mohári fordítás az eredeti struktúrájához igazított
+   egy Mohári fordításnak az eredeti struktúrájához igazított
    verziója). Ezekből lehet mazsolázni, egymással és az eredetivel
-   összehasonlítani a `make review` paranccsal.
+   összehasonlítani a `make review` parancs segítségével.
 
  - `refs/`: az innen-onnan összegyűjtött, emberek által fordított
    cikkek, források.
 
----
+Az paraméterek nélkül futtatott `make` kiírja a használati utasítást.
 
-## Requirements for building
+A `make epub` hozza létre a két EPUB-ot.
 
-`python3`, `pandoc`, `epubcheck` (needs Java), `make`, `git`, and an
-authenticated `opencode`. Only the **OpenCode Go** provider currently works
-here (`opencode-go/...`); test any model with:
 
-```bash
-opencode run -m opencode-go/gpt-6-luna "Reply with exactly: OK"
-```
+## Szükséges programok
 
-## Quick start
+`python3`, `pandoc`, `epubcheck` (Java), `make`, `git`, és a gépi
+fordításokhoz `opencode` és egy fiók.
 
-```bash
-make status                          # progress table
-make draft CH=06-ch01                # translate one chapter (default model)
-make review CH=06-ch01              # review, compare and pick draft variants
-make review A=opencode-go/gpt-6-luna B=opencode-go/gemini-4-argon-contributor CH=06-ch01
-make adopt MODEL=opencode-go/gpt-6-luna CH=06-ch01
-make review                          # continue across adopted chapters
-make scan                            # glossary/consistency report
-make epub                            # Hungarian + bilingual EPUBs; -draft/-piszkozat
-```
-
-`make epub` writes two EPUBs: the Hungarian edition
-(`out/elbutitasunk-dumbing-us-down-gatto.epub`) and a bilingual one
-(`out/elbutitasunk-dumbing-us-down-gatto-bilingual.epub`) that shows every English block
-above its Hungarian translation. Both get a `-draft` suffix while any segment
-is unreviewed, and a `-piszkozat` suffix while any chapter is still missing
-from `src/hu/`: those chapters come from `FILL`'s drafts (`MODEL` and
-`VERSION` by default), so a fill build never has to wait for adoption and
-never modifies `src/hu/` or the review state. `FILL= make epub` disables
-filling and fails on missing chapters. `LAYOUT=columns make epub` puts each
-pair side by side instead of stacked; readers without flex support fall back
-to the stack.
-
-Every build marks unreviewed blocks (status not `reviewed` in
-`state/review.json`) with a black change bar and a `□` glyph. The bilingual
-edition also marks flagged blocks (segments with a note) with `■` and renders
-the note under the Hungarian cell. Flags do not affect review completeness or
-the build suffix. On e-ink the glyph is the reliable cue when the reader
-ignores publisher CSS. `./tools/book build --no-mark` turns the markers off.
-
-`make help` lists everything. Chapter selectors accept `06-ch01`, `ch01`,
-`6`, or full names.
 
 ## Imported translations
 
