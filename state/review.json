@@ -1,5 +1,5 @@
 {
- "cursor": "02:002",
+ "cursor": "06:057",
  "segments": {
   "05:001": {
    "status": "reviewed",
@@ -657,6 +657,99 @@
   "02:001": {
    "status": "reviewed",
    "ts": "2026-12-27T11:13:04"
+  },
+  "06:043": {
+   "status": "reviewed",
+   "ts": "2026-12-27T12:23:34"
+  },
+  "06:044": {
+   "status": "reviewed",
+   "ts": "2026-12-27T12:49:58"
+  },
+  "06:045": {
+   "status": "reviewed",
+   "ts": "2026-12-27T12:50:00"
+  },
+  "06:046": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-27T17:12:39"
+  },
+  "06:047": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "note": "önellótók, vagy önjárók?",
+   "note_ts": "2026-12-27T23:33:23",
+   "status": "reviewed",
+   "ts": "2026-12-27T23:33:26"
+  },
+  "06:048": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-27T23:42:13"
+  },
+  "06:049": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-27T23:51:40"
+  },
+  "06:050": {
+   "note": "kéne bele valahova az elkerülhetetlenül",
+   "note_ts": "2026-12-27T23:57:20",
+   "status": "reviewed",
+   "ts": "2026-12-27T23:57:42"
+  },
+  "04:005": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-30T19:32:52"
+  },
+  "04:006": {
+   "status": "reviewed",
+   "ts": "2026-12-30T19:34:51"
+  },
+  "04:007": {
+   "picked": "opencode-go/gemini-4-argon p3",
+   "status": "reviewed",
+   "ts": "2026-12-30T19:39:51"
+  },
+  "04:008": {
+   "status": "reviewed",
+   "ts": "2026-12-30T19:39:54"
+  },
+  "06:051": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-30T19:53:31"
+  },
+  "06:052": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-30T20:05:58"
+  },
+  "06:053": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-30T20:35:33"
+  },
+  "06:054": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-30T21:50:46"
+  },
+  "06:055": {
+   "picked": "opencode/gpt-6.1-sol p2",
+   "status": "reviewed",
+   "ts": "2026-12-30T22:06:11"
+  },
+  "06:056": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-30T22:22:58"
+  },
+  "06:057": {
+   "picked": "opencode-go/gpt-6-luna p3",
+   "status": "reviewed",
+   "ts": "2026-12-30T22:58:02"
   }
  },
  "chapters": {

@@ -6,11 +6,11 @@ A tárcámban hordok egy kártyát John Taylor Gatto egyik idézetével. Mindig 
 
 A középiskolában, és az egyetemi éveim elején mintadiák voltam. Kiváló osztályzatokat kaptam, időben beadtam a feladataimat, bekerültem egy amerikai elitegyetemre[^ivy-league], elnyertem egy jobb kutatói ösztöndíjat, és haladtam tovább azon az úton, amelyen kiváló diákként tartottak engem számon. Aztán otthagytam az iskolát.
 
-Szerettem tanulni, és élveztem az iskolának azt az oldalát, ami ezt lehetővé tette, de diákként mindig is tudtam, hogy valami nincs rendben az iskolával. A No Child Left Behind, a „Senki sem maradhat le” oktatási törvény korszakának terméke voltam, és emlékszem a standardizált tesztek áradatára, amely mindig meghatározta a tanév végét. Azok voltak a legjobb tanáraim, akik nem igazodtak a vizsgakövetelményekhez, és csak vonakodva gondoskodtak arról, hogy megírjuk a vizsgákat.
+Szerettem tanulni, és élveztem az iskola azon részeit, amelyek ezt lehetővé tették, de diákként mindig is éreztem, hogy valami nincs rendben az iskolával. A _Senki sem maradhat le_ („No Child Left Behind”) törvény korszakában jártam iskolába, és emlékszem a tanév végi standardizált tesztek özönére. Általában azok voltak a legjobb tanáraim akik nem foglalkoztak a vizsgákkal, és csak kelletlenül gondoskodtak arról, hogy megírjuk őket.
 
-A legjobb tanárom igazolásokat írt alá, hogy a diákok kihagyhassák a többi órájukat, átmehessenek az ő tantermébe, és azon dolgozhassanak, amin csak akarnak. A legrosszabbak azok voltak, akik megszállottan igyekeztek megfelelni az állam által előírt követelményeknek.
+A legjobb tanárom igazolásokat írt, amivel a diákok kihagyhatták a többi órájukat, hogy az ő tantermében azon dolgozhassanak, amin csak akarnak. A legrosszabbak azok voltak, akik megszállottan követték az állam által előírt követelményeket.
 
-Azt hittem, ha egyetemre kerülök, végre annak szentelhetem magam, amiért lelkesedem, követhetem az álmaimat, és lerázhatom a kötelező iskoláztatás rám rakott láncait. Azt hittem, az iskoláztatásnak és a nevelésnek nem kell kizárnia egymást. Azt hittem, az óvodai előkészítőtől a tizenkettedik évfolyamig tartó iskolarendszer csupán valami jobbnak az elromlott változata.
+Azt hittem, ha bekerülök az egyetemre, követhetem majd a szenvedélyeimet és az álmaimat, és végre lerázhatom magamról a kötelező oktatás béklyóit. Azt hittem, az iskoláztatás és az oktatás nem feltétlen zárják ki egymást. Azt hittem, az általános iskola csupán csak hibás változata valami jobbnak.
 
 Tévedtem.
 
